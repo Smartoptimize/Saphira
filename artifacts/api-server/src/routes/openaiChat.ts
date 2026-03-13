@@ -19,24 +19,26 @@ import { SAPHIRA_SYSTEM_PROMPT, getSaphiraModePrompt } from "../lib/saphiraPromp
 
 const router: IRouter = Router();
 
-router.get("/openai/conversations", async (req, res): Promise<void> => {
+function requireAuth(req: Express.Request, res: import("express").Response): boolean {
   if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
-    return;
+    return false;
   }
+  return true;
+}
+
+router.get("/openai/conversations", async (req, res): Promise<void> => {
+  if (!requireAuth(req, res)) return;
 
   const convos = await db.select().from(conversationsTable)
-    .where(eq(conversationsTable.userId, req.user.id))
+    .where(eq(conversationsTable.userId, req.user!.id))
     .orderBy(desc(conversationsTable.createdAt));
 
   res.json(ListOpenaiConversationsResponse.parse(convos));
 });
 
 router.post("/openai/conversations", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
+  if (!requireAuth(req, res)) return;
 
   const parsed = CreateOpenaiConversationBody.safeParse(req.body);
   if (!parsed.success) {
@@ -45,7 +47,7 @@ router.post("/openai/conversations", async (req, res): Promise<void> => {
   }
 
   const [conversation] = await db.insert(conversationsTable).values({
-    userId: req.user.id,
+    userId: req.user!.id,
     title: parsed.data.title,
   }).returning();
 
@@ -53,10 +55,7 @@ router.post("/openai/conversations", async (req, res): Promise<void> => {
 });
 
 router.get("/openai/conversations/:id", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
+  if (!requireAuth(req, res)) return;
 
   const params = GetOpenaiConversationParams.safeParse(req.params);
   if (!params.success) {
@@ -70,6 +69,11 @@ router.get("/openai/conversations/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  if (conversation.userId !== req.user!.id) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
   const messages = await db.select().from(messagesTable)
     .where(eq(messagesTable.conversationId, params.data.id))
     .orderBy(messagesTable.createdAt);
@@ -78,14 +82,22 @@ router.get("/openai/conversations/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/openai/conversations/:id", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
+  if (!requireAuth(req, res)) return;
 
   const params = DeleteOpenaiConversationParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [conversation] = await db.select().from(conversationsTable).where(eq(conversationsTable.id, params.data.id));
+  if (!conversation) {
+    res.status(404).json({ error: "Conversation not found" });
+    return;
+  }
+
+  if (conversation.userId !== req.user!.id) {
+    res.status(403).json({ error: "Forbidden" });
     return;
   }
 
@@ -96,9 +108,22 @@ router.delete("/openai/conversations/:id", async (req, res): Promise<void> => {
 });
 
 router.get("/openai/conversations/:id/messages", async (req, res): Promise<void> => {
+  if (!requireAuth(req, res)) return;
+
   const params = ListOpenaiMessagesParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [conversation] = await db.select().from(conversationsTable).where(eq(conversationsTable.id, params.data.id));
+  if (!conversation) {
+    res.status(404).json({ error: "Conversation not found" });
+    return;
+  }
+
+  if (conversation.userId !== req.user!.id) {
+    res.status(403).json({ error: "Forbidden" });
     return;
   }
 
@@ -110,10 +135,7 @@ router.get("/openai/conversations/:id/messages", async (req, res): Promise<void>
 });
 
 router.post("/openai/conversations/:id/messages", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
+  if (!requireAuth(req, res)) return;
 
   const params = SendOpenaiMessageParams.safeParse(req.params);
   if (!params.success) {
@@ -127,6 +149,17 @@ router.post("/openai/conversations/:id/messages", async (req, res): Promise<void
     return;
   }
 
+  const [conversation] = await db.select().from(conversationsTable).where(eq(conversationsTable.id, params.data.id));
+  if (!conversation) {
+    res.status(404).json({ error: "Conversation not found" });
+    return;
+  }
+
+  if (conversation.userId !== req.user!.id) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
   await db.insert(messagesTable).values({
     conversationId: params.data.id,
     role: "user",
@@ -137,11 +170,10 @@ router.post("/openai/conversations/:id/messages", async (req, res): Promise<void
     .where(eq(messagesTable.conversationId, params.data.id))
     .orderBy(messagesTable.createdAt);
 
-  const [conversation] = await db.select().from(conversationsTable).where(eq(conversationsTable.id, params.data.id));
-  const mode = conversation?.title?.toLowerCase().replace(/ /g, "_") || "general";
+  const mode = conversation.title?.toLowerCase().replace(/ /g, "_") || "general";
 
   let archetypeContext = "";
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user.id));
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.id));
   if (user?.archetypeId) {
     const [archetype] = await db.select().from(archetypesTable).where(eq(archetypesTable.id, user.archetypeId));
     if (archetype) {
@@ -187,8 +219,9 @@ router.post("/openai/conversations/:id/messages", async (req, res): Promise<void
 
     res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     res.end();
-  } catch (error) {
-    console.error("OpenAI streaming error:", error);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error("OpenAI streaming error:", message);
     res.write(`data: ${JSON.stringify({ error: "Failed to generate response" })}\n\n`);
     res.end();
   }

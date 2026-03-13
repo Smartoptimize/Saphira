@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq, count } from "drizzle-orm";
 import { db, usersTable, challengesTable, userChallengesTable, eventsTable, archetypesTable } from "@workspace/db";
 import { conversationsTable } from "@workspace/db";
+import { requireAdmin } from "../middlewares/requireAdmin";
 import {
   GetAdminStatsResponse,
   AdminListChallengesResponse,
@@ -21,12 +22,7 @@ import {
 
 const router: IRouter = Router();
 
-router.get("/admin/stats", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-
+router.get("/admin/stats", requireAdmin, async (_req, res): Promise<void> => {
   const [userCount] = await db.select({ value: count() }).from(usersTable);
   const [challengeCount] = await db.select({ value: count() }).from(userChallengesTable);
   const [convoCount] = await db.select({ value: count() }).from(conversationsTable);
@@ -42,12 +38,12 @@ router.get("/admin/stats", async (req, res): Promise<void> => {
   }));
 });
 
-router.get("/admin/challenges", async (_req, res): Promise<void> => {
+router.get("/admin/challenges", requireAdmin, async (_req, res): Promise<void> => {
   const challenges = await db.select().from(challengesTable);
   res.json(AdminListChallengesResponse.parse(challenges));
 });
 
-router.post("/admin/challenges", async (req, res): Promise<void> => {
+router.post("/admin/challenges", requireAdmin, async (req, res): Promise<void> => {
   const parsed = AdminCreateChallengeBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -58,7 +54,7 @@ router.post("/admin/challenges", async (req, res): Promise<void> => {
   res.status(201).json(challenge);
 });
 
-router.patch("/admin/challenges/:id", async (req, res): Promise<void> => {
+router.patch("/admin/challenges/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = AdminUpdateChallengeParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -80,7 +76,7 @@ router.patch("/admin/challenges/:id", async (req, res): Promise<void> => {
   res.json(AdminUpdateChallengeResponse.parse(challenge));
 });
 
-router.delete("/admin/challenges/:id", async (req, res): Promise<void> => {
+router.delete("/admin/challenges/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = AdminDeleteChallengeParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -91,12 +87,12 @@ router.delete("/admin/challenges/:id", async (req, res): Promise<void> => {
   res.sendStatus(204);
 });
 
-router.get("/admin/events", async (_req, res): Promise<void> => {
+router.get("/admin/events", requireAdmin, async (_req, res): Promise<void> => {
   const events = await db.select().from(eventsTable);
   res.json(AdminListEventsResponse.parse(events));
 });
 
-router.post("/admin/events", async (req, res): Promise<void> => {
+router.post("/admin/events", requireAdmin, async (req, res): Promise<void> => {
   const parsed = AdminCreateEventBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -104,13 +100,18 @@ router.post("/admin/events", async (req, res): Promise<void> => {
   }
 
   const [event] = await db.insert(eventsTable).values({
-    ...parsed.data,
+    title: parsed.data.title,
+    description: parsed.data.description,
+    city: parsed.data.city,
     date: new Date(parsed.data.date),
+    category: parsed.data.category,
+    points: parsed.data.points,
+    active: parsed.data.active,
   }).returning();
   res.status(201).json(event);
 });
 
-router.patch("/admin/events/:id", async (req, res): Promise<void> => {
+router.patch("/admin/events/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = AdminUpdateEventParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -123,10 +124,16 @@ router.patch("/admin/events/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const updateData = { ...body.data } as any;
-  if (updateData.date) updateData.date = new Date(updateData.date);
+  const updateFields: Record<string, unknown> = {};
+  if (body.data.title !== undefined) updateFields.title = body.data.title;
+  if (body.data.description !== undefined) updateFields.description = body.data.description;
+  if (body.data.city !== undefined) updateFields.city = body.data.city;
+  if (body.data.date !== undefined) updateFields.date = new Date(body.data.date);
+  if (body.data.category !== undefined) updateFields.category = body.data.category;
+  if (body.data.points !== undefined) updateFields.points = body.data.points;
+  if (body.data.active !== undefined) updateFields.active = body.data.active;
 
-  const [event] = await db.update(eventsTable).set(updateData).where(eq(eventsTable.id, params.data.id)).returning();
+  const [event] = await db.update(eventsTable).set(updateFields).where(eq(eventsTable.id, params.data.id)).returning();
   if (!event) {
     res.status(404).json({ error: "Event not found" });
     return;
@@ -135,7 +142,7 @@ router.patch("/admin/events/:id", async (req, res): Promise<void> => {
   res.json(AdminUpdateEventResponse.parse(event));
 });
 
-router.delete("/admin/events/:id", async (req, res): Promise<void> => {
+router.delete("/admin/events/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = AdminDeleteEventParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -146,7 +153,7 @@ router.delete("/admin/events/:id", async (req, res): Promise<void> => {
   res.sendStatus(204);
 });
 
-router.get("/admin/users", async (_req, res): Promise<void> => {
+router.get("/admin/users", requireAdmin, async (_req, res): Promise<void> => {
   const users = await db.select().from(usersTable);
 
   const usersWithArchetype = await Promise.all(users.map(async (u) => {

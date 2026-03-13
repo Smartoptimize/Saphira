@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, varchar, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -7,6 +7,13 @@ export const adminLogsTable = pgTable("admin_logs", {
   action: text("action").notNull(),
   actorId: integer("actor_id").notNull(),
   metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const eventAttendanceTable = pgTable("event_attendance", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  eventId: integer("event_id").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

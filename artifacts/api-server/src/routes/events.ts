@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
-import { db, eventsTable, usersTable } from "@workspace/db";
+import { eq, and } from "drizzle-orm";
+import { db, eventsTable, userProgressTable } from "@workspace/db";
+import { eventAttendanceTable } from "@workspace/db";
 import {
   ListEventsQueryParams,
   ListEventsResponse,
@@ -57,6 +58,28 @@ router.post("/events/:id/log", async (req, res): Promise<void> => {
   if (!event) {
     res.status(404).json({ error: "Event not found" });
     return;
+  }
+
+  const [existing] = await db.select().from(eventAttendanceTable).where(
+    and(eq(eventAttendanceTable.userId, req.user.id), eq(eventAttendanceTable.eventId, params.data.id))
+  );
+
+  if (existing) {
+    res.json(LogEventAttendanceResponse.parse({ message: "Already logged attendance for this event" }));
+    return;
+  }
+
+  await db.insert(eventAttendanceTable).values({
+    userId: req.user.id,
+    eventId: params.data.id,
+  });
+
+  const [progress] = await db.select().from(userProgressTable).where(eq(userProgressTable.userId, req.user.id));
+  if (progress) {
+    await db.update(userProgressTable).set({
+      totalPoints: progress.totalPoints + event.points,
+      datingEnergyScore: Math.min(100, progress.datingEnergyScore + Math.floor(event.points / 2)),
+    }).where(eq(userProgressTable.userId, req.user.id));
   }
 
   res.json(LogEventAttendanceResponse.parse({ message: "Attendance logged successfully" }));
