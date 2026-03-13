@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card, AnimatedSection } from "@/components/ui";
 import { useSubmitArchetypeAssessment, getGetCurrentUserQueryKey } from "@workspace/api-client-react";
-import { Sparkles, Crown, ArrowRight } from "lucide-react";
+import { Sparkles, Crown, ArrowRight, Volume2 } from "lucide-react";
+import { useTTS } from "@/hooks/use-tts";
 
 const QUESTIONS = [
   {
@@ -65,6 +66,16 @@ export default function Assessment() {
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [result, setResult] = useState<{ name: string; description: string; strengths: string; growthEdges: string; flirtingStyle: string } | null>(null);
+  const { speak, isPlaying } = useTTS();
+  const hasSpoken = useRef(false);
+
+  useEffect(() => {
+    if (result && !hasSpoken.current) {
+      hasSpoken.current = true;
+      const voiceLine = `Your archetype is... ${result.name}! ${result.description} I love this energy. Let's build on those strengths together.`;
+      setTimeout(() => speak(voiceLine), 1000);
+    }
+  }, [result]);
 
   const handleAnswer = (index: number) => {
     const newAnswers = [...answers, index + 1];
@@ -73,7 +84,6 @@ export default function Assessment() {
     if (currentQ < QUESTIONS.length - 1) {
       setCurrentQ(q => q + 1);
     } else {
-      // Submit
       mutation.mutate({ data: { answers: newAnswers } }, {
         onSuccess: (res) => {
           setResult(res.archetype);
@@ -92,10 +102,13 @@ export default function Assessment() {
             <div className="w-20 h-20 rounded-full bg-gradient-to-br from-accent to-amber-600 flex items-center justify-center shadow-2xl shadow-accent/20 mb-8 border-2 border-accent/50">
               <Crown className="w-10 h-10 text-background" />
             </div>
-            
-            <h3 className="text-sm font-bold tracking-widest uppercase text-accent mb-2">Your Archetype Is</h3>
+
+            <h3 className="text-sm font-bold tracking-widest uppercase text-accent mb-2 flex items-center gap-2">
+              Your Archetype Is
+              {isPlaying && <Volume2 className="w-4 h-4 animate-pulse" />}
+            </h3>
             <h1 className="text-5xl font-display font-bold text-gradient-gold mb-6">{result.name}</h1>
-            
+
             <p className="text-lg text-foreground/80 mb-8 leading-relaxed max-w-lg">
               {result.description}
             </p>
@@ -103,13 +116,13 @@ export default function Assessment() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full mb-10 text-left">
               <div className="p-5 rounded-2xl bg-white/5 border border-white/10">
                 <h4 className="font-bold text-primary mb-2 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4"/> Strengths
+                  <Sparkles className="w-4 h-4" /> Strengths
                 </h4>
                 <p className="text-sm text-foreground/70">{result.strengths}</p>
               </div>
               <div className="p-5 rounded-2xl bg-white/5 border border-white/10">
                 <h4 className="font-bold text-accent mb-2 flex items-center gap-2">
-                  <Crown className="w-4 h-4"/> Growth Edges
+                  <Crown className="w-4 h-4" /> Growth Edges
                 </h4>
                 <p className="text-sm text-foreground/70">{result.growthEdges}</p>
               </div>
@@ -127,7 +140,7 @@ export default function Assessment() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-background to-background z-0" />
-      
+
       <div className="w-full max-w-xl z-10">
         <div className="flex justify-between items-center mb-8 px-2 text-sm font-medium text-muted-foreground">
           <span>Uncover Your Energy</span>

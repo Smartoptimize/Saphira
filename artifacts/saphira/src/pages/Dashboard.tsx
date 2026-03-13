@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { useGetCurrentUser, useGetUserProgress, useListChallenges, useListEvents, useGetArchetype } from "@workspace/api-client-react";
 import { Card, Button, Badge, AnimatedSection } from "@/components/ui";
-import { Sparkles, Flame, Target, Trophy, ArrowRight, ShieldAlert, Calendar, MapPin } from "lucide-react";
+import { Sparkles, Flame, Target, Trophy, ArrowRight, ShieldAlert, Calendar, MapPin, Mic, Volume2 } from "lucide-react";
+import { useTTS } from "@/hooks/use-tts";
 
 export default function Dashboard() {
   const { data: user } = useGetCurrentUser();
@@ -12,6 +13,16 @@ export default function Dashboard() {
   const { data: archetype } = useGetArchetype(user?.archetypeId ?? 0, {
     query: { queryKey: ["/api/archetypes", user?.archetypeId], enabled: !!user?.archetypeId }
   });
+  const { speak, isPlaying } = useTTS();
+  const hasGreeted = useRef(false);
+
+  useEffect(() => {
+    if (user?.name && !hasGreeted.current) {
+      hasGreeted.current = true;
+      const greeting = `Hey ${user.name}! Welcome back. Your energy is looking magnetic today. Ready to level up?`;
+      setTimeout(() => speak(greeting), 1500);
+    }
+  }, [user?.name]);
 
   const nextChallenge = challenges?.[0];
   const nextEvent = events?.[0];
@@ -19,13 +30,18 @@ export default function Dashboard() {
   return (
     <div className="space-y-8 pb-12">
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-display font-bold mb-2">Welcome back, {user?.name || "Beautiful"}</h1>
-          <p className="text-muted-foreground text-lg">Your magnetic energy is growing.</p>
+        <div className="flex items-center gap-4">
+          <div>
+            <h1 className="text-4xl font-display font-bold mb-2">Welcome back, {user?.name || "Beautiful"}</h1>
+            <p className="text-muted-foreground text-lg flex items-center gap-2">
+              Your magnetic energy is growing.
+              {isPlaying && <Volume2 className="w-4 h-4 text-primary animate-pulse" />}
+            </p>
+          </div>
         </div>
         <Link href="/coach">
           <Button size="lg" className="rounded-full shadow-primary/30">
-            <Sparkles className="w-5 h-5 mr-2" /> Chat with Saphira
+            <Mic className="w-5 h-5 mr-2" /> Talk to Saphira
           </Button>
         </Link>
       </header>
@@ -43,7 +59,7 @@ export default function Dashboard() {
             </div>
           </Card>
         </AnimatedSection>
-        
+
         <AnimatedSection delay={0.2}>
           <Card glass className="p-6 flex items-center gap-6 relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-24 h-24 bg-orange-500/20 rounded-full blur-2xl group-hover:bg-orange-500/30 transition-colors" />
@@ -56,7 +72,7 @@ export default function Dashboard() {
             </div>
           </Card>
         </AnimatedSection>
-        
+
         <AnimatedSection delay={0.3}>
           <Card glass className="p-6 flex items-center gap-6 relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-24 h-24 bg-accent/20 rounded-full blur-2xl group-hover:bg-accent/30 transition-colors" />
@@ -77,20 +93,20 @@ export default function Dashboard() {
             <h2 className="text-2xl font-display font-bold">Today's Mission</h2>
             <Link href="/challenges" className="text-sm text-primary hover:underline font-medium">View all</Link>
           </div>
-          
+
           {nextChallenge ? (
             <Card className="p-8 border-primary/20 bg-gradient-to-br from-card to-primary/5">
               <div className="flex justify-between items-start mb-4">
                 <Badge variant="outline" className="border-primary/30 text-primary">{nextChallenge.category}</Badge>
                 <div className="flex items-center text-accent font-bold">
-                  <Sparkles className="w-4 h-4 mr-1"/> +{nextChallenge.points} pts
+                  <Sparkles className="w-4 h-4 mr-1" /> +{nextChallenge.points} pts
                 </div>
               </div>
               <h3 className="text-2xl font-bold mb-3">{nextChallenge.title}</h3>
               <p className="text-muted-foreground leading-relaxed mb-8">{nextChallenge.description}</p>
-              
+
               <Link href="/challenges">
-                <Button className="w-full sm:w-auto">Complete Mission <ArrowRight className="w-4 h-4 ml-2"/></Button>
+                <Button className="w-full sm:w-auto">Complete Mission <ArrowRight className="w-4 h-4 ml-2" /></Button>
               </Link>
             </Card>
           ) : (

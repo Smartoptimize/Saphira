@@ -26,7 +26,7 @@ export default function Landing() {
         <AnimatedSection className="max-w-4xl mx-auto flex flex-col items-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-8">
             <Sparkles className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium tracking-wide">Your Personal AI Dating Energy Coach</span>
+            <span className="text-sm font-medium tracking-wide">Your Personal Dating Energy Coach</span>
           </div>
           
           <h1 className="text-5xl sm:text-6xl md:text-7xl font-display font-bold leading-tight mb-8">
@@ -35,7 +35,7 @@ export default function Landing() {
           </h1>
           
           <p className="text-lg md:text-xl text-foreground/80 max-w-2xl mx-auto mb-12 leading-relaxed">
-            Build unshakeable real-world confidence, discover your unique flirting archetype, and master the art of connection with playful daily challenges and personalized AI coaching.
+            Build unshakeable real-world confidence, discover your unique flirting archetype, and master the art of connection with playful daily challenges and personalized coaching from Saphira.
           </p>
 
           <Button size="lg" className="rounded-full h-16 px-10 text-lg group" onClick={() => login()}>
@@ -62,7 +62,7 @@ export default function Landing() {
           <AnimatedSection delay={0.4} className="glass-card p-8 text-left rounded-3xl relative overflow-hidden group hover:-translate-y-2 transition-transform duration-500">
             <div className="absolute top-0 right-0 w-32 h-32 bg-fuchsia-500/10 rounded-full blur-3xl group-hover:bg-fuchsia-500/20 transition-colors" />
             <Sparkles className="w-10 h-10 text-fuchsia-400 mb-6" />
-            <h3 className="font-display text-2xl font-bold mb-3">Saphira AI Coach</h3>
+            <h3 className="font-display text-2xl font-bold mb-3">Talk to Saphira</h3>
             <p className="text-foreground/70 leading-relaxed">Practice your banter, get date ideas, or debrief after a night out in a judgment-free, playful space.</p>
           </AnimatedSection>
         </div>
