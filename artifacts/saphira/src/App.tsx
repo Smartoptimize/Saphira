@@ -1,0 +1,97 @@
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useAuth } from "@workspace/replit-auth-web";
+import { useGetCurrentUser } from "@workspace/api-client-react";
+import NotFound from "@/pages/not-found";
+import { Loader2 } from "lucide-react";
+
+import { AppLayout } from "@/components/layout/AppLayout";
+import Landing from "@/pages/Landing";
+import Onboarding from "@/pages/Onboarding";
+import Assessment from "@/pages/Assessment";
+import Dashboard from "@/pages/Dashboard";
+import Coach from "@/pages/Coach";
+import Challenges from "@/pages/Challenges";
+import Events from "@/pages/Events";
+import Profile from "@/pages/Profile";
+import Admin from "@/pages/Admin";
+import ComingSoon from "@/pages/ComingSoon";
+
+const queryClient = new QueryClient();
+
+function LoadingScreen() {
+  return (
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center text-primary">
+      <Loader2 className="w-12 h-12 animate-spin mb-4" />
+      <div className="font-display font-bold text-xl animate-pulse">Summoning Saphira...</div>
+    </div>
+  );
+}
+
+function AuthGuard() {
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const { data: user, isLoading: isUserLoading } = useGetCurrentUser({
+    query: { enabled: isAuthenticated, retry: false }
+  });
+
+  if (isAuthLoading || (isAuthenticated && isUserLoading)) {
+    return <LoadingScreen />;
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <Switch>
+        <Route path="/" component={Landing} />
+        <Route component={() => { window.location.href = '/'; return null; }} />
+      </Switch>
+    );
+  }
+
+  // Auth'd but needs setup
+  if (user && !user.onboardingComplete) return <Onboarding />;
+  if (user && !user.archetypeId) return <Assessment />;
+
+  // Fully authed and set up
+  return (
+    <AppLayout user={user!}>
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/dashboard" component={Dashboard} />
+        <Route path="/coach" component={Coach} />
+        <Route path="/challenges" component={Challenges} />
+        <Route path="/events" component={Events} />
+        <Route path="/profile" component={Profile} />
+        <Route path="/archetype" component={Assessment} /> {/* Re-view archetype */}
+        
+        {/* Coming Soon Features */}
+        <Route path="/community" component={ComingSoon} />
+        <Route path="/hunts" component={ComingSoon} />
+        <Route path="/leaderboards" component={ComingSoon} />
+        <Route path="/store" component={ComingSoon} />
+        <Route path="/match-insight" component={ComingSoon} />
+
+        {/* Admin only */}
+        {user?.isAdmin && <Route path="/admin" component={Admin} />}
+
+        <Route component={NotFound} />
+      </Switch>
+    </AppLayout>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <AuthGuard />
+        </WouterRouter>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

@@ -1,0 +1,99 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Plus+Jakarta+Sans:wght@300..800&display=swap');
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --font-display: 'Playfair Display', serif;
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-ring: hsl(var(--ring));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+}
+
+:root {
+  /* Mystical, feminine, luxurious dark theme */
+  --background: 255 45% 4%;
+  --foreground: 330 20% 95%;
+  
+  --primary: 335 85% 65%;
+  --primary-foreground: 0 0% 100%;
+  
+  --secondary: 260 40% 15%;
+  --secondary-foreground: 330 20% 90%;
+  
+  --muted: 260 30% 12%;
+  --muted-foreground: 260 20% 65%;
+  
+  --accent: 40 90% 65%; /* Warm gold */
+  --accent-foreground: 255 45% 4%;
+  
+  --destructive: 350 80% 55%;
+  --destructive-foreground: 0 0% 100%;
+  
+  --border: 260 30% 15%;
+  --ring: 335 85% 65%;
+  
+  --card: 255 40% 6%;
+  --card-foreground: 330 20% 95%;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased font-sans overflow-x-hidden selection:bg-primary/30 selection:text-primary-foreground;
+    background-image: 
+      radial-gradient(circle at 15% 50%, rgba(188, 38, 126, 0.05), transparent 25%),
+      radial-gradient(circle at 85% 30%, rgba(67, 38, 188, 0.05), transparent 25%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer utilities {
+  .glass-card {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/40;
+  }
+  
+  .glass-panel {
+    @apply bg-background/60 backdrop-blur-2xl border-white/5;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-rose-300 via-fuchsia-400 to-indigo-400 bg-clip-text text-transparent;
+  }
+  
+  .text-gradient-gold {
+    @apply bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 bg-clip-text text-transparent;
+  }
+}
+
+/* Custom Scrollbar for elegance */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}

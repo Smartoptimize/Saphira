@@ -1,8 +1,26 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
+import authRouter from "./auth";
+import usersRouter from "./users";
+import archetypesRouter from "./archetypes";
+import challengesRouter from "./challenges";
+import eventsRouter from "./events";
+import progressRouter from "./progress";
+import featureInterestRouter from "./featureInterest";
+import openaiChatRouter from "./openaiChat";
+import adminRouter from "./admin";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(authRouter);
+router.use(usersRouter);
+router.use(archetypesRouter);
+router.use(challengesRouter);
+router.use(eventsRouter);
+router.use(progressRouter);
+router.use(featureInterestRouter);
+router.use(openaiChatRouter);
+router.use(adminRouter);
 
 export default router;

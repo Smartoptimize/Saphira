@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Saphira"
+version = "1.0.0"
+id = "artifacts/saphira"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 22019
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/saphira run dev"
+
+[services.env]
+PORT = "22019"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/saphira", "run", "build"]
+publicDir = "artifacts/saphira/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"

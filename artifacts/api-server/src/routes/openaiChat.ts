@@ -1,0 +1,197 @@
+import { Router, type IRouter } from "express";
+import { eq, desc } from "drizzle-orm";
+import { db, usersTable, archetypesTable } from "@workspace/db";
+import { conversationsTable } from "@workspace/db";
+import { messagesTable } from "@workspace/db";
+import { openai } from "@workspace/integrations-openai-ai-server";
+import {
+  ListOpenaiConversationsResponse,
+  CreateOpenaiConversationBody,
+  GetOpenaiConversationParams,
+  GetOpenaiConversationResponse,
+  DeleteOpenaiConversationParams,
+  ListOpenaiMessagesParams,
+  ListOpenaiMessagesResponse,
+  SendOpenaiMessageParams,
+  SendOpenaiMessageBody,
+} from "@workspace/api-zod";
+import { SAPHIRA_SYSTEM_PROMPT, getSaphiraModePrompt } from "../lib/saphiraPrompt";
+
+const router: IRouter = Router();
+
+router.get("/openai/conversations", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const convos = await db.select().from(conversationsTable)
+    .where(eq(conversationsTable.userId, req.user.id))
+    .orderBy(desc(conversationsTable.createdAt));
+
+  res.json(ListOpenaiConversationsResponse.parse(convos));
+});
+
+router.post("/openai/conversations", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const parsed = CreateOpenaiConversationBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [conversation] = await db.insert(conversationsTable).values({
+    userId: req.user.id,
+    title: parsed.data.title,
+  }).returning();
+
+  res.status(201).json(conversation);
+});
+
+router.get("/openai/conversations/:id", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const params = GetOpenaiConversationParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [conversation] = await db.select().from(conversationsTable).where(eq(conversationsTable.id, params.data.id));
+  if (!conversation) {
+    res.status(404).json({ error: "Conversation not found" });
+    return;
+  }
+
+  const messages = await db.select().from(messagesTable)
+    .where(eq(messagesTable.conversationId, params.data.id))
+    .orderBy(messagesTable.createdAt);
+
+  res.json(GetOpenaiConversationResponse.parse({ ...conversation, messages }));
+});
+
+router.delete("/openai/conversations/:id", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const params = DeleteOpenaiConversationParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  await db.delete(messagesTable).where(eq(messagesTable.conversationId, params.data.id));
+  await db.delete(conversationsTable).where(eq(conversationsTable.id, params.data.id));
+
+  res.sendStatus(204);
+});
+
+router.get("/openai/conversations/:id/messages", async (req, res): Promise<void> => {
+  const params = ListOpenaiMessagesParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const messages = await db.select().from(messagesTable)
+    .where(eq(messagesTable.conversationId, params.data.id))
+    .orderBy(messagesTable.createdAt);
+
+  res.json(ListOpenaiMessagesResponse.parse(messages));
+});
+
+router.post("/openai/conversations/:id/messages", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const params = SendOpenaiMessageParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const body = SendOpenaiMessageBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  await db.insert(messagesTable).values({
+    conversationId: params.data.id,
+    role: "user",
+    content: body.data.content,
+  });
+
+  const previousMessages = await db.select().from(messagesTable)
+    .where(eq(messagesTable.conversationId, params.data.id))
+    .orderBy(messagesTable.createdAt);
+
+  const [conversation] = await db.select().from(conversationsTable).where(eq(conversationsTable.id, params.data.id));
+  const mode = conversation?.title?.toLowerCase().replace(/ /g, "_") || "general";
+
+  let archetypeContext = "";
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user.id));
+  if (user?.archetypeId) {
+    const [archetype] = await db.select().from(archetypesTable).where(eq(archetypesTable.id, user.archetypeId));
+    if (archetype) {
+      archetypeContext = `\n\nThe user's flirting archetype is: ${archetype.name}. ${archetype.description}. Their strengths: ${archetype.strengths}. Growth edges: ${archetype.growthEdges}.`;
+    }
+  }
+
+  const chatMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+    { role: "system", content: SAPHIRA_SYSTEM_PROMPT + archetypeContext + "\n\n" + getSaphiraModePrompt(mode) },
+    ...previousMessages.map(m => ({
+      role: m.role as "user" | "assistant",
+      content: m.content,
+    })),
+  ];
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+
+  let fullResponse = "";
+
+  try {
+    const stream = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      max_completion_tokens: 8192,
+      messages: chatMessages,
+      stream: true,
+    });
+
+    for await (const chunk of stream) {
+      const content = chunk.choices[0]?.delta?.content;
+      if (content) {
+        fullResponse += content;
+        res.write(`data: ${JSON.stringify({ content })}\n\n`);
+      }
+    }
+
+    await db.insert(messagesTable).values({
+      conversationId: params.data.id,
+      role: "assistant",
+      content: fullResponse,
+    });
+
+    res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+    res.end();
+  } catch (error) {
+    console.error("OpenAI streaming error:", error);
+    res.write(`data: ${JSON.stringify({ error: "Failed to generate response" })}\n\n`);
+    res.end();
+  }
+});
+
+export default router;

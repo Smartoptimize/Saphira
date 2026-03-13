@@ -1,8 +1,8 @@
-# Workspace
+# Saphira - AI Flirting & Dating Energy Coach
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+pnpm workspace monorepo using TypeScript. Saphira is an AI-powered flirting and dating energy coach that helps users build confidence, discover their flirting archetype, complete daily challenges, find events, and get personalized AI coaching.
 
 ## Stack
 
@@ -10,87 +10,81 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
+- **Frontend**: React + Vite + Tailwind CSS + shadcn/ui
 - **API framework**: Express 5
 - **Database**: PostgreSQL + Drizzle ORM
+- **Auth**: Replit Auth (OpenID Connect with PKCE)
+- **AI**: OpenAI via Replit AI Integrations proxy (gpt-4o-mini, SSE streaming)
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Build**: esbuild (CJS bundle for API), Vite (frontend)
 
 ## Structure
 
 ```text
 artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
+├── artifacts/
+│   ├── api-server/         # Express API server
+│   └── saphira/            # React + Vite frontend (previewPath: "/")
+├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+│   ├── db/                 # Drizzle ORM schema + DB connection
+│   ├── replit-auth-web/    # Replit Auth React hook (useAuth)
+│   ├── integrations-openai-ai-server/  # OpenAI server integration
+│   └── integrations-openai-ai-react/   # OpenAI React integration
+├── scripts/
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── tsconfig.json
+└── package.json
 ```
 
-## TypeScript & Composite Projects
+## Key Features
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+- **5 Flirting Archetypes**: Playful Tease, Magnetic Listener, Bold Initiator, Romantic Adventurer, Charismatic Storyteller
+- **5 AI Coach Modes**: Prep, Roleplay, Reflect, Date Idea, Text Help (SSE streaming)
+- **Daily Challenges**: Confidence-building exercises with points and leveling
+- **Dating Energy Score**: Gamified progress tracking (score, streak, level)
+- **City-based Events**: Social practice events filtered by city
+- **Coming Soon**: Community, Hunts, Leaderboards, Store, Match Insight
+- **Admin Dashboard**: Stats, CRUD for challenges/events, user management
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+## Database Schema
 
-## Root Scripts
+- `users` - Auth + profile data (varchar ID from Replit Auth, name, city, archetype, onboarding status)
+- `sessions` - Replit Auth sessions
+- `archetypes` - 5 flirting archetype definitions
+- `challenges` - Daily challenge definitions with category, difficulty, points
+- `user_challenges` - User challenge completions
+- `events` - City-based social events
+- `user_progress` - Dating energy score, streak, level, total points
+- `conversations` - AI coach conversation sessions
+- `messages` - Individual messages in conversations
+- `feature_interest` - Coming Soon feature interest registrations
+- `admin_logs` - Admin action audit logs
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+## API Routes (all under /api)
 
-## Packages
+- Auth: GET /auth/user, GET /login, GET /callback, GET /logout
+- Users: GET/PATCH /users/me, POST /users/onboarding, POST /users/archetype-assessment
+- Archetypes: GET /archetypes, GET /archetypes/:id
+- Challenges: GET /challenges, GET /challenges/:id, GET /user-challenges, POST /user-challenges/:challengeId/complete
+- Events: GET /events, GET /events/:id, POST /events/:id/log
+- Progress: GET /progress
+- Feature Interest: POST /feature-interest
+- OpenAI Chat: GET/POST /openai/conversations, GET/DELETE /openai/conversations/:id, GET/POST /openai/conversations/:id/messages
+- Admin: GET /admin/stats, CRUD /admin/challenges, CRUD /admin/events, GET /admin/users
 
-### `artifacts/api-server` (`@workspace/api-server`)
+## Design
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+- Dark, mystical, feminine aesthetic with warm gradients (pink/purple/gold)
+- Luxurious feel with sparkle effects and smooth animations
+- PG-13 tone throughout - playful, warm, encouraging, never vulgar
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+## Dev Commands
 
-### `lib/db` (`@workspace/db`)
-
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+- `pnpm --filter @workspace/db run push` — push schema to DB
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API client/Zod from OpenAPI
+- `pnpm run typecheck` — typecheck all packages
