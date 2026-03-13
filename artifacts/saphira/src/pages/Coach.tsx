@@ -68,8 +68,15 @@ export default function Coach() {
         setIsProcessingVoice(true);
         setVoiceTranscript("");
 
-        const arrayBuffer = await blob.arrayBuffer();
-        const audioBase64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+        const audioBase64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = reader.result as string;
+            resolve(result.split(',')[1]);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
 
         setMessages(prev => [...prev, { role: 'user', content: '🎤 [Voice message]' }]);
         setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
