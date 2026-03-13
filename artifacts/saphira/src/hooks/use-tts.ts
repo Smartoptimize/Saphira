@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { decodePCM16ToFloat32, createAudioPlaybackContext } from '@workspace/integrations-openai-ai-react';
+import { decodePCM16ToFloat32 } from '@workspace/integrations-openai-ai-react';
 
 export function useTTS() {
   const [isPlaying, setIsPlaying] = useState(false);
