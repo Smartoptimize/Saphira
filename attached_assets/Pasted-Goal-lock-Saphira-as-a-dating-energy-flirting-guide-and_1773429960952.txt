@@ -1,0 +1,469 @@
+Goal: lock Saphira as a dating energy / flirting guide and structure the app so the full vision is visible, with non-MVP areas clearly marked Coming Soon.
+Assumptions:
+The transcript you pasted is now the source of truth.
+We are building for Replit and optimizing for a fast MVP.
+The brand direction is Saphira, with “Sacred Rizz” as concept/tagline territory, not the primary app name.
+Strategy — what the app is now
+Based on the transcript, Saphira should be framed as:
+Saphira — an AI flirting and dating energy coach that helps people become more confident, playful, and present in real life.
+Not:
+a dating app
+an AI girlfriend
+a therapy app
+a general self-help tool
+It is a practice-and-progression app for attraction, confidence, and connection.
+Core product loop
+This is the engine of the app:
+User talks to Saphira
+Saphira identifies their flirting style / energy
+Saphira gives a real-world challenge
+User completes or logs the result
+Saphira reflects and levels them up
+User unlocks more guidance, modes, and identity depth
+That loop should dominate the product.
+BUG DETECTED: identity sprawl
+From the transcript, the idea currently blends:
+flirting coach
+personality clone
+archetype engine
+astrology/human design
+event finder
+scavenger hunts
+community contests
+matchmaking
+premium coach
+voice analysis
+Impact: users won’t know what the app actually does.
+Fix: one primary promise:
+“Build your dating energy and flirting confidence through voice coaching, playful challenges, and real-world action.”
+Eliminate or quarantine? Quarantine everything that does not support that loop.
+Product architecture
+MVP Active
+These should work on day one.
+1. Landing Page
+Message:
+Become more magnetic
+Flirt naturally
+Build real-world confidence
+Practice attraction energy with Saphira
+Sections:
+Hero
+How it works
+Archetypes / styles
+Daily challenge concept
+Voice coach concept
+Coming Soon roadmap
+CTA
+2. Sign Up / Login
+Simple auth.
+3. Onboarding
+Collect:
+name
+age confirmation 18+
+city
+dating goal
+preferred coach voice
+confidence level
+biggest struggle
+Example struggles:
+starting conversations
+asking people out
+flirting naturally
+confidence in person
+planning better dates
+4. Style / Archetype Assessment
+This is the transcript’s “sorting hat.”
+This should identify flirting style, not judge value.
+Example archetypes:
+Playful Tease
+Magnetic Listener
+Bold Initiator
+Romantic Adventurer
+Charismatic Storyteller
+5. Saphira Coach
+Core AI experience.
+Modes:
+prep me for talking to someone
+help me flirt better
+roleplay a scenario
+debrief what happened
+help me plan a date
+help me text with more confidence
+6. Daily Challenges
+Examples:
+make eye contact and smile at 3 people
+start one playful conversation
+ask one open-ended question
+give one sincere compliment
+suggest one non-boring date idea
+talk to Saphira before and after an interaction
+7. Progress / Score
+Not “better than others.” More like:
+Dating Energy Score
+Streak
+Confidence Level
+Archetype Growth
+Completed Missions
+8. Events
+Basic version only:
+curated local event ideas
+city filter
+“add to calendar” later
+reward for attendance/logging
+9. Admin Dashboard
+From the transcript, this matters.
+Admin needs:
+create/edit challenges
+create/edit events
+manage content
+see user counts
+see challenge completions
+see coach usage
+see engagement metrics
+Visible but Coming Soon
+These should exist in navigation, but open to a Coming Soon page/modal.
+Community
+Share wins, stories, date ideas, challenges.
+Scavenger Hunts
+City-based playful missions and real-world adventures.
+Leaderboards
+Top streaks, explorers, challenge completions.
+Rewards Store
+Redeem points for perks, features, maybe future products.
+Matchmaking / Match Suggestions
+Not full dating app matching. More like:
+compatibility guidance
+entertainment-based suggestions
+“tell Saphira about the person you met”
+Human Design / Astrology Expansion
+Advanced profile layer.
+Premium Unlimited Coach
+Talk to Saphira anytime as a deeper paid coach.
+Emotional Voice Analysis
+Advanced analysis via voice tone, pauses, confidence cues.
+Navigation structure
+Use this nav from the beginning:
+Dashboard
+Saphira Coach
+Challenges
+Events
+Archetype
+Community (Coming Soon)
+Hunts (Coming Soon)
+Leaderboards (Coming Soon)
+Store (Coming Soon)
+Match Insight (Coming Soon)
+Profile
+Admin
+That gives the app vision without forcing full build.
+Coming Soon UX
+Every locked page should feel intentional, not broken.
+Use a consistent pattern:
+Title: Community — Coming Soon
+Message: We’re building this next as part of the Saphira world.
+CTA: Notify Me / Join Waitlist
+Optional:
+capture interest
+vote on what launches next
+show a teaser image/mockup
+Tone of Saphira
+From the transcript, Saphira should feel like:
+playful
+warm
+flirty
+lightly teasing
+confident
+encouraging
+a muse / guide
+never vulgar
+never explicit
+never manipulative
+This is important.
+She should not sound like:
+a therapist
+a chatbot assistant
+a dominatrix
+a dating pickup artist bot
+She should feel like: “a magnetic feminine guide helping you become more alive, attractive, and socially free.”
+Guardrails
+The transcript was very clear here.
+Required
+18+ only
+PG-13 tone
+no explicit sexual content
+no abusive or degrading language
+no manipulative scripts framed as guaranteed outcomes
+no “say this word for word”
+guidance only, not professional advice
+entertainment + growth framing
+soft disclaimer language
+Good safety line
+“Use this as playful guidance and inspiration, not a script or professional advice.”
+Technical direction for Replit
+Best stack:
+Next.js
+Tailwind CSS
+shadcn/ui
+Supabase for auth + database
+OpenAI API for coaching
+browser speech-to-text / text-to-speech for early voice layer
+Do not build heavy real-time voice infra first unless needed for demo.
+Folder structure
+Plain text
+Copy code
+saphira/
+  app/
+    page.tsx
+    login/
+    signup/
+    onboarding/
+    dashboard/
+    coach/
+    challenges/
+    events/
+    archetype/
+    community/
+    hunts/
+    leaderboards/
+    store/
+    match-insight/
+    profile/
+    admin/
+  components/
+    ui/
+    layout/
+    coming-soon/
+    coach/
+    challenges/
+    dashboard/
+    archetype/
+    events/
+  lib/
+    supabase/
+    openai/
+    prompts/
+    utils/
+  data/
+    archetypes.ts
+    challenges.ts
+    teaser-features.ts
+  public/
+  types/
+  supabase/
+    schema.sql
+Database schema
+users
+id
+name
+email
+city
+age_verified
+preferred_voice
+goal
+current_confidence_level
+primary_struggle
+archetype_id
+created_at
+archetypes
+id
+name
+description
+strengths
+growth_edges
+flirting_style
+challenges
+id
+title
+description
+category
+difficulty
+points
+active
+user_challenges
+id
+user_id
+challenge_id
+status
+notes
+completed_at
+conversations
+id
+user_id
+role
+content
+mode
+created_at
+events
+id
+title
+description
+city
+date
+category
+points
+active
+user_progress
+id
+user_id
+dating_energy_score
+streak
+level
+total_points
+updated_at
+feature_interest
+id
+user_id
+feature_name
+created_at
+admin_logs
+id
+action
+actor_id
+metadata
+created_at
+MVP screens
+1. Landing
+Main headline example:
+Build your flirting confidence in real life.
+Practice with Saphira, complete playful challenges, and become more magnetic.
+2. Onboarding
+Fast and emotionally engaging.
+3. Archetype Result
+“You’re a Magnetic Listener.”
+Shows:
+strengths
+blind spots
+flirting energy
+first mission
+4. Dashboard
+Must show:
+today’s mission
+current archetype
+Dating Energy Score
+streak
+recent win
+next event
+chat with Saphira
+5. Coach
+Tabs:
+Prep
+Roleplay
+Reflect
+Date Idea
+Text Help
+6. Challenges
+Cards with difficulty and points.
+7. Events
+Local list with RSVP/log interaction.
+8. Profile
+Identity + progress + settings.
+9. Admin
+Challenges, events, users, engagement.
+Full vision map
+Active now
+Dashboard
+Saphira Coach
+Archetype
+Challenges
+Events
+Profile
+Admin
+Coming Soon
+Community
+Hunts
+Leaderboards
+Store
+Match Insight
+Human Design
+Astrology
+Premium Unlimited Coach
+Emotional Voice Analysis
+Replit AI build prompt
+Paste this into Replit:
+Plain text
+Copy code
+Build a web app called Saphira using Next.js, Tailwind CSS, shadcn/ui, and Supabase.
+
+Saphira is an AI flirting and dating energy coach. It helps users build confidence, flirt naturally, and improve real-world connection through archetypes, daily challenges, AI coaching, and progress tracking.
+
+Requirements:
+
+1. Authentication with Supabase
+2. Landing page with strong dating-confidence messaging
+3. Onboarding flow that collects:
+   - name
+   - age verification 18+
+   - city
+   - dating goal
+   - preferred coach voice
+   - confidence level
+   - biggest struggle
+4. Archetype assessment that assigns one of:
+   - Playful Tease
+   - Magnetic Listener
+   - Bold Initiator
+   - Romantic Adventurer
+   - Charismatic Storyteller
+5. Dashboard showing:
+   - archetype
+   - Dating Energy Score
+   - streak
+   - daily challenge
+   - recent progress
+   - next event
+   - button to chat with Saphira
+6. Saphira Coach page with these modes:
+   - Prep
+   - Roleplay
+   - Reflect
+   - Date Idea
+   - Text Help
+7. Challenges page:
+   - list challenges
+   - mark complete
+   - track points
+8. Events page:
+   - list city-based events
+   - allow logging attendance
+9. Profile page
+10. Admin dashboard to manage:
+   - users
+   - challenges
+   - events
+   - engagement stats
+
+Important:
+- The app must show these nav items even if not active:
+  Community, Hunts, Leaderboards, Store, Match Insight
+- Non-active features must render polished “Coming Soon” screens with a Notify Me button.
+
+Tone and visual style:
+- feminine, modern, mystical, magnetic
+- elegant and playful
+- high-end but approachable
+
+Guardrails:
+- 18+ only
+- PG-13 tone
+- no explicit sexual content
+- Saphira should be playful, warm, flirty, and encouraging, but not vulgar or manipulative
+
+Database tables:
+- users
+- archetypes
+- challenges
+- user_challenges
+- conversations
+- events
+- user_progress
+- feature_interest
+- admin_logs
+
+Start by scaffolding routes, layout, database schema, reusable components, and placeholder content for all pages.
+Best next move
+We should now turn this into Phase 1 build assets:
+SQL schema
+exact page-by-page wireframe copy
+Saphira system prompt
+first-pass Next.js component structure
+I can draft those directly next.
