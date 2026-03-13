@@ -4,7 +4,7 @@ import { db, usersTable, archetypesTable } from "@workspace/db";
 import { conversationsTable } from "@workspace/db";
 import { messagesTable } from "@workspace/db";
 import { openai } from "@workspace/integrations-openai-ai-server";
-import { ensureCompatibleFormat, textToSpeechStream } from "@workspace/integrations-openai-ai-server/audio";
+import { ensureCompatibleFormat, textToSpeechStream, voiceChatStream, speechToText } from "@workspace/integrations-openai-ai-server/audio";
 import {
   ListOpenaiConversationsResponse,
   CreateOpenaiConversationBody,
@@ -274,14 +274,17 @@ router.post("/openai/conversations/:id/voice-messages", async (req, res): Promis
   const audioBuffer = Buffer.from(audioBase64, "base64");
   const { buffer, format } = await ensureCompatibleFormat(audioBuffer);
 
-  const previousMessages = await db.select().from(messagesTable)
-    .where(eq(messagesTable.conversationId, id))
-    .orderBy(messagesTable.createdAt);
+  const [previousMessages, userData] = await Promise.all([
+    db.select().from(messagesTable)
+      .where(eq(messagesTable.conversationId, id))
+      .orderBy(messagesTable.createdAt),
+    db.select().from(usersTable).where(eq(usersTable.id, req.user!.id)),
+  ]);
 
   const mode = conversation.mode || "general";
 
   let archetypeContext = "";
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.id));
+  const user = userData[0];
   if (user?.archetypeId) {
     const [archetype] = await db.select().from(archetypesTable).where(eq(archetypesTable.id, user.archetypeId));
     if (archetype) {
@@ -289,46 +292,44 @@ router.post("/openai/conversations/:id/voice-messages", async (req, res): Promis
     }
   }
 
-  const chatMessages: Array<any> = [
+  const contextMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     { role: "system", content: SAPHIRA_SYSTEM_PROMPT + archetypeContext + "\n\n" + getSaphiraModePrompt(mode) },
     ...previousMessages.map(m => ({
       role: m.role as "user" | "assistant",
       content: m.content,
     })),
-    {
-      role: "user",
-      content: [
-        { type: "input_audio", input_audio: { data: buffer.toString("base64"), format } },
-      ],
-    },
   ];
+
+  let userTranscript = "";
+  try {
+    userTranscript = await speechToText(buffer, format === "mp3" ? "mp3" : "wav");
+  } catch (err) {
+    console.error("User transcription failed, continuing without:", err);
+  }
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
 
+  if (userTranscript) {
+    res.write(`data: ${JSON.stringify({ type: "user_transcript", data: userTranscript })}\n\n`);
+  }
+
   let assistantTranscript = "";
-  let userTranscript = req.body.userTranscript || "";
 
   try {
-    const stream = await openai.chat.completions.create({
-      model: "gpt-audio",
-      modalities: ["text", "audio"],
-      audio: { voice: "shimmer", format: "pcm16" },
-      messages: chatMessages,
-      stream: true,
+    const stream = await voiceChatStream({
+      audioBuffer: buffer,
+      voice: "shimmer",
+      inputFormat: format === "mp3" ? "mp3" : "wav",
+      contextMessages,
     });
 
-    for await (const chunk of stream) {
-      const delta = (chunk.choices?.[0]?.delta as any);
-      if (!delta) continue;
-      if (delta?.audio?.transcript) {
-        assistantTranscript += delta.audio.transcript;
-        res.write(`data: ${JSON.stringify({ type: "transcript", data: delta.audio.transcript })}\n\n`);
+    for await (const event of stream) {
+      if (event.type === "transcript") {
+        assistantTranscript += event.data;
       }
-      if (delta?.audio?.data) {
-        res.write(`data: ${JSON.stringify({ type: "audio", data: delta.audio.data })}\n\n`);
-      }
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
     }
 
     await db.insert(messagesTable).values([

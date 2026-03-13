@@ -106,6 +106,13 @@ export default function Coach() {
                   try {
                     const data = JSON.parse(dataStr);
                     if (data.done) break;
+                    if (data.type === 'user_transcript' && data.data) {
+                      setMessages(prev => {
+                        const newMsgs = [...prev];
+                        newMsgs[newMsgs.length - 2] = { role: 'user', content: data.data };
+                        return newMsgs;
+                      });
+                    }
                     if (data.type === 'audio' && data.data) {
                       const float32 = decodePCM16ToFloat32(data.data);
                       playback.workletNode.port.postMessage({ type: 'audio', samples: float32 });

@@ -476,6 +476,24 @@ export const SendOpenaiMessageBody = zod.object({
 });
 
 /**
+ * @summary Send a voice message and receive streaming audio + transcript response
+ */
+export const SendOpenaiVoiceMessageParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const SendOpenaiVoiceMessageBody = zod.object({
+  audio: zod.string().describe("Base64-encoded audio data (max 5MB)"),
+});
+
+/**
+ * @summary Convert text to speech via streaming PCM16 audio
+ */
+export const TextToSpeechBody = zod.object({
+  text: zod.string().describe("Text to synthesize (max 2000 characters)"),
+});
+
+/**
  * @summary Get admin dashboard statistics
  */
 export const GetAdminStatsResponse = zod.object({

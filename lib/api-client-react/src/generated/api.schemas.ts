@@ -298,3 +298,13 @@ export type HandleBrowserLoginCallbackParams = {
 export type ListEventsParams = {
   city?: string;
 };
+
+export type SendOpenaiVoiceMessageBody = {
+  /** Base64-encoded audio data (max 5MB) */
+  audio: string;
+};
+
+export type TextToSpeechBody = {
+  /** Text to synthesize (max 2000 characters) */
+  text: string;
+};

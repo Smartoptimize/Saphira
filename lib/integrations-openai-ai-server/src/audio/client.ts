@@ -136,35 +136,72 @@ export async function voiceChat(
   };
 }
 
-/** Streaming Voice Chat for real-time audio responses. */
+export interface VoiceChatStreamEvent {
+  type: "transcript" | "audio";
+  data: string;
+}
+
+export interface VoiceChatStreamOptions {
+  audioBuffer: Buffer;
+  voice?: "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
+  inputFormat?: "wav" | "mp3";
+  contextMessages?: Array<{ role: "system" | "user" | "assistant"; content: string }>;
+}
+
+/** Streaming Voice Chat for real-time audio responses with optional context. */
 export async function voiceChatStream(
-  audioBuffer: Buffer,
+  optionsOrBuffer: VoiceChatStreamOptions | Buffer,
   voice: "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer" = "alloy",
   inputFormat: "wav" | "mp3" = "wav"
-): Promise<AsyncIterable<{ type: "transcript" | "audio"; data: string }>> {
+): Promise<AsyncIterable<VoiceChatStreamEvent>> {
+  let audioBuffer: Buffer;
+  let contextMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [];
+
+  if (Buffer.isBuffer(optionsOrBuffer)) {
+    audioBuffer = optionsOrBuffer;
+  } else {
+    audioBuffer = optionsOrBuffer.audioBuffer;
+    voice = optionsOrBuffer.voice ?? voice;
+    inputFormat = optionsOrBuffer.inputFormat ?? inputFormat;
+    contextMessages = optionsOrBuffer.contextMessages ?? [];
+  }
+
   const audioBase64 = audioBuffer.toString("base64");
+
+  type ChatCompletionMessageParam = OpenAI.ChatCompletionMessageParam;
+
+  const messages: ChatCompletionMessageParam[] = [
+    ...contextMessages.map((m): ChatCompletionMessageParam => {
+      if (m.role === "system") return { role: "system", content: m.content };
+      if (m.role === "assistant") return { role: "assistant", content: m.content };
+      return { role: "user", content: m.content };
+    }),
+    {
+      role: "user",
+      content: [
+        { type: "input_audio", input_audio: { data: audioBase64, format: inputFormat } } as OpenAI.ChatCompletionContentPartInputAudio,
+      ],
+    },
+  ];
+
   const stream = await openai.chat.completions.create({
     model: "gpt-audio",
     modalities: ["text", "audio"],
     audio: { voice, format: "pcm16" },
-    messages: [{
-      role: "user",
-      content: [
-        { type: "input_audio", input_audio: { data: audioBase64, format: inputFormat } },
-      ],
-    }],
+    messages,
     stream: true,
   });
 
-  return (async function* () {
+  return (async function* (): AsyncGenerator<VoiceChatStreamEvent> {
     for await (const chunk of stream) {
-      const delta = chunk.choices?.[0]?.delta as any;
+      const delta = chunk.choices?.[0]?.delta;
       if (!delta) continue;
-      if (delta?.audio?.transcript) {
-        yield { type: "transcript", data: delta.audio.transcript };
+      const audioDelta = (delta as Record<string, unknown>).audio as { transcript?: string; data?: string } | undefined;
+      if (audioDelta?.transcript) {
+        yield { type: "transcript" as const, data: audioDelta.transcript };
       }
-      if (delta?.audio?.data) {
-        yield { type: "audio", data: delta.audio.data };
+      if (audioDelta?.data) {
+        yield { type: "audio" as const, data: audioDelta.data };
       }
     }
   })();

@@ -44,7 +44,9 @@ import type {
   OpenaiError,
   OpenaiMessage,
   SendOpenaiMessageBody,
+  SendOpenaiVoiceMessageBody,
   SuccessMessage,
+  TextToSpeechBody,
   UpdateChallengeBody,
   UpdateEventBody,
   UpdateUserBody,
@@ -2416,6 +2418,180 @@ export const useSendOpenaiMessage = <
   TContext
 > => {
   return useMutation(getSendOpenaiMessageMutationOptions(options));
+};
+
+/**
+ * @summary Send a voice message and receive streaming audio + transcript response
+ */
+export const getSendOpenaiVoiceMessageUrl = (id: number) => {
+  return `/api/openai/conversations/${id}/voice-messages`;
+};
+
+export const sendOpenaiVoiceMessage = async (
+  id: number,
+  sendOpenaiVoiceMessageBody: SendOpenaiVoiceMessageBody,
+  options?: RequestInit,
+): Promise<unknown> => {
+  return customFetch<unknown>(getSendOpenaiVoiceMessageUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(sendOpenaiVoiceMessageBody),
+  });
+};
+
+export const getSendOpenaiVoiceMessageMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendOpenaiVoiceMessage>>,
+    TError,
+    { id: number; data: BodyType<SendOpenaiVoiceMessageBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendOpenaiVoiceMessage>>,
+  TError,
+  { id: number; data: BodyType<SendOpenaiVoiceMessageBody> },
+  TContext
+> => {
+  const mutationKey = ["sendOpenaiVoiceMessage"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendOpenaiVoiceMessage>>,
+    { id: number; data: BodyType<SendOpenaiVoiceMessageBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return sendOpenaiVoiceMessage(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendOpenaiVoiceMessageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendOpenaiVoiceMessage>>
+>;
+export type SendOpenaiVoiceMessageMutationBody =
+  BodyType<SendOpenaiVoiceMessageBody>;
+export type SendOpenaiVoiceMessageMutationError = ErrorType<void>;
+
+/**
+ * @summary Send a voice message and receive streaming audio + transcript response
+ */
+export const useSendOpenaiVoiceMessage = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendOpenaiVoiceMessage>>,
+    TError,
+    { id: number; data: BodyType<SendOpenaiVoiceMessageBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendOpenaiVoiceMessage>>,
+  TError,
+  { id: number; data: BodyType<SendOpenaiVoiceMessageBody> },
+  TContext
+> => {
+  return useMutation(getSendOpenaiVoiceMessageMutationOptions(options));
+};
+
+/**
+ * @summary Convert text to speech via streaming PCM16 audio
+ */
+export const getTextToSpeechUrl = () => {
+  return `/api/openai/tts`;
+};
+
+export const textToSpeech = async (
+  textToSpeechBody: TextToSpeechBody,
+  options?: RequestInit,
+): Promise<unknown> => {
+  return customFetch<unknown>(getTextToSpeechUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(textToSpeechBody),
+  });
+};
+
+export const getTextToSpeechMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof textToSpeech>>,
+    TError,
+    { data: BodyType<TextToSpeechBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof textToSpeech>>,
+  TError,
+  { data: BodyType<TextToSpeechBody> },
+  TContext
+> => {
+  const mutationKey = ["textToSpeech"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof textToSpeech>>,
+    { data: BodyType<TextToSpeechBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return textToSpeech(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TextToSpeechMutationResult = NonNullable<
+  Awaited<ReturnType<typeof textToSpeech>>
+>;
+export type TextToSpeechMutationBody = BodyType<TextToSpeechBody>;
+export type TextToSpeechMutationError = ErrorType<void>;
+
+/**
+ * @summary Convert text to speech via streaming PCM16 audio
+ */
+export const useTextToSpeech = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof textToSpeech>>,
+    TError,
+    { data: BodyType<TextToSpeechBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof textToSpeech>>,
+  TError,
+  { data: BodyType<TextToSpeechBody> },
+  TContext
+> => {
+  return useMutation(getTextToSpeechMutationOptions(options));
 };
 
 /**

@@ -567,6 +567,60 @@ paths:
           content:
             text/event-stream: {}
 
+  /openai/conversations/{id}/voice-messages:
+    post:
+      operationId: sendOpenaiVoiceMessage
+      tags: [openai]
+      summary: Send a voice message and receive streaming audio + transcript response
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [audio]
+              properties:
+                audio:
+                  type: string
+                  description: Base64-encoded audio data (max 5MB)
+      responses:
+        "200":
+          description: SSE stream of audio chunks and transcript fragments
+          content:
+            text/event-stream: {}
+        "413":
+          description: Audio data too large
+
+  /openai/tts:
+    post:
+      operationId: textToSpeech
+      tags: [openai]
+      summary: Convert text to speech via streaming PCM16 audio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  description: Text to synthesize (max 2000 characters)
+      responses:
+        "200":
+          description: SSE stream of base64 PCM16 audio chunks
+          content:
+            text/event-stream: {}
+        "413":
+          description: Text too long
+
   /admin/stats:
     get:
       operationId: getAdminStats

@@ -6,6 +6,8 @@ export {
   type AudioFormat,
   voiceChat,
   voiceChatStream,
+  type VoiceChatStreamEvent,
+  type VoiceChatStreamOptions,
   textToSpeech,
   textToSpeechStream,
   speechToText,
