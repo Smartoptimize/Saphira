@@ -24,7 +24,7 @@ export default function Coach() {
   const [input, setInput] = useState("");
   const [activeMode, setActiveMode] = useState(MODES[0]);
   
-  const { data: activeConversation, isLoading: isLoadingConv } = useGetOpenaiConversation(activeId as number, { query: { enabled: !!activeId } });
+  const { data: activeConversation, isLoading: isLoadingConv } = useGetOpenaiConversation(activeId as number, { query: { queryKey: ["/api/openai/conversations", activeId], enabled: !!activeId } });
   const { messages, setMessages, sendMessage, isStreaming } = useChatStream(activeId);
   const endOfMessagesRef = useRef<HTMLDivElement>(null);
 
@@ -40,7 +40,7 @@ export default function Coach() {
   }, [messages, isStreaming]);
 
   const handleNewChat = () => {
-    createMutation.mutate({ data: { title: `${activeMode.label} Session`, mode: activeMode.value } }, {
+    createMutation.mutate({ data: { title: `${activeMode.label} Session`, mode: activeMode.value as "prep" | "roleplay" | "reflect" | "date_idea" | "text_help" } }, {
       onSuccess: (res) => {
         refetchConversations();
         setActiveId(res.id);

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@workspace/replit-auth-web";
-import { useGetCurrentUser } from "@workspace/api-client-react";
+import { useGetCurrentUser, getGetCurrentUserQueryKey } from "@workspace/api-client-react";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 
@@ -33,7 +33,7 @@ function LoadingScreen() {
 function AuthGuard() {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { data: user, isLoading: isUserLoading } = useGetCurrentUser({
-    query: { enabled: isAuthenticated, retry: false }
+    query: { queryKey: getGetCurrentUserQueryKey(), enabled: isAuthenticated, retry: false }
   });
 
   if (isAuthLoading || (isAuthenticated && isUserLoading)) {

@@ -10,7 +10,7 @@ export default function Dashboard() {
   const { data: challenges } = useListChallenges();
   const { data: events } = useListEvents();
   const { data: archetype } = useGetArchetype(user?.archetypeId ?? 0, {
-    query: { enabled: !!user?.archetypeId }
+    query: { queryKey: ["/api/archetypes", user?.archetypeId], enabled: !!user?.archetypeId }
   });
 
   const nextChallenge = challenges?.[0];

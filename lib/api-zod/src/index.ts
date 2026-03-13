@@ -1,2 +1,13 @@
 export * from "./generated/api";
-export type * from "./generated/types";
+export type { AuthUser } from "./generated/types/authUser";
+export type { AuthUserEnvelope } from "./generated/types/authUserEnvelope";
+export type { UserProfile } from "./generated/types/userProfile";
+export type { AdminUser } from "./generated/types/adminUser";
+export type { Archetype } from "./generated/types/archetype";
+export type { Challenge } from "./generated/types/challenge";
+export type { Event } from "./generated/types/event";
+export type { OpenaiConversation } from "./generated/types/openaiConversation";
+export type { AdminStats } from "./generated/types/adminStats";
+export type { UserProgress } from "./generated/types/userProgress";
+export type { UserChallenge } from "./generated/types/userChallenge";
+export type { CreateOpenaiConversationBodyMode } from "./generated/types/createOpenaiConversationBodyMode";
