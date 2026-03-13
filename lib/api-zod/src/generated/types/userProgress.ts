@@ -13,5 +13,5 @@ export interface UserProgress {
   streak: number;
   level: number;
   totalPoints: number;
-  updatedAt?: Date;
+  updatedAt?: string;
 }

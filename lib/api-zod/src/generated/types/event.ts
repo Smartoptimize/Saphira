@@ -11,7 +11,7 @@ export interface Event {
   title: string;
   description: string;
   city: string;
-  date: Date;
+  date: string;
   category: string;
   points: number;
   active: boolean;

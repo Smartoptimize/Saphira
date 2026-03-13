@@ -34,7 +34,10 @@ router.get("/openai/conversations", async (req, res): Promise<void> => {
     .where(eq(conversationsTable.userId, req.user!.id))
     .orderBy(desc(conversationsTable.createdAt));
 
-  res.json(ListOpenaiConversationsResponse.parse(convos));
+  res.json(ListOpenaiConversationsResponse.parse(convos.map(c => ({
+    ...c,
+    createdAt: c.createdAt instanceof Date ? c.createdAt.toISOString() : c.createdAt,
+  }))));
 });
 
 router.post("/openai/conversations", async (req, res): Promise<void> => {
@@ -79,7 +82,14 @@ router.get("/openai/conversations/:id", async (req, res): Promise<void> => {
     .where(eq(messagesTable.conversationId, params.data.id))
     .orderBy(messagesTable.createdAt);
 
-  res.json(GetOpenaiConversationResponse.parse({ ...conversation, messages }));
+  res.json(GetOpenaiConversationResponse.parse({
+    ...conversation,
+    createdAt: conversation.createdAt instanceof Date ? conversation.createdAt.toISOString() : conversation.createdAt,
+    messages: messages.map(m => ({
+      ...m,
+      createdAt: m.createdAt instanceof Date ? m.createdAt.toISOString() : m.createdAt,
+    })),
+  }));
 });
 
 router.delete("/openai/conversations/:id", async (req, res): Promise<void> => {

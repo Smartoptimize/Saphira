@@ -20,5 +20,5 @@ export interface AdminUser {
   archetypeName?: string | null;
   onboardingComplete: boolean;
   isAdmin: boolean;
-  createdAt: Date;
+  createdAt: string;
 }

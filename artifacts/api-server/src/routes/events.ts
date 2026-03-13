@@ -13,6 +13,13 @@ import {
 
 const router: IRouter = Router();
 
+function serializeEvent(event: typeof eventsTable.$inferSelect) {
+  return {
+    ...event,
+    date: event.date instanceof Date ? event.date.toISOString() : event.date,
+  };
+}
+
 router.get("/events", async (req, res): Promise<void> => {
   const query = ListEventsQueryParams.safeParse(req.query);
 
@@ -23,7 +30,7 @@ router.get("/events", async (req, res): Promise<void> => {
     events = await db.select().from(eventsTable).where(eq(eventsTable.active, true));
   }
 
-  res.json(ListEventsResponse.parse(events));
+  res.json(ListEventsResponse.parse(events.map(serializeEvent)));
 });
 
 router.get("/events/:id", async (req, res): Promise<void> => {
@@ -39,7 +46,7 @@ router.get("/events/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(GetEventResponse.parse(event));
+  res.json(GetEventResponse.parse(serializeEvent(event)));
 });
 
 router.post("/events/:id/log", async (req, res): Promise<void> => {

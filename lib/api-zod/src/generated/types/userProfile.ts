@@ -29,5 +29,5 @@ export interface UserProfile {
   isAdmin?: boolean;
   /** @nullable */
   profileImageUrl?: string | null;
-  createdAt?: Date;
+  createdAt?: string;
 }

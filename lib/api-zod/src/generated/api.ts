@@ -116,7 +116,7 @@ export const GetCurrentUserResponse = zod.object({
   onboardingComplete: zod.boolean(),
   isAdmin: zod.boolean().optional(),
   profileImageUrl: zod.string().nullish(),
-  createdAt: zod.date().optional(),
+  createdAt: zod.string().datetime({}).optional(),
 });
 
 /**
@@ -145,7 +145,7 @@ export const UpdateCurrentUserResponse = zod.object({
   onboardingComplete: zod.boolean(),
   isAdmin: zod.boolean().optional(),
   profileImageUrl: zod.string().nullish(),
-  createdAt: zod.date().optional(),
+  createdAt: zod.string().datetime({}).optional(),
 });
 
 /**
@@ -175,7 +175,7 @@ export const CompleteOnboardingResponse = zod.object({
   onboardingComplete: zod.boolean(),
   isAdmin: zod.boolean().optional(),
   profileImageUrl: zod.string().nullish(),
-  createdAt: zod.date().optional(),
+  createdAt: zod.string().datetime({}).optional(),
 });
 
 /**
@@ -208,7 +208,7 @@ export const SubmitArchetypeAssessmentResponse = zod.object({
     onboardingComplete: zod.boolean(),
     isAdmin: zod.boolean().optional(),
     profileImageUrl: zod.string().nullish(),
-    createdAt: zod.date().optional(),
+    createdAt: zod.string().datetime({}).optional(),
   }),
 });
 
@@ -281,7 +281,7 @@ export const ListUserChallengesResponseItem = zod.object({
   challengeId: zod.number(),
   status: zod.string(),
   notes: zod.string().nullish(),
-  completedAt: zod.date().nullish(),
+  completedAt: zod.string().datetime({}).nullish(),
   challenge: zod
     .object({
       id: zod.number(),
@@ -315,7 +315,7 @@ export const CompleteChallengeResponse = zod.object({
   challengeId: zod.number(),
   status: zod.string(),
   notes: zod.string().nullish(),
-  completedAt: zod.date().nullish(),
+  completedAt: zod.string().datetime({}).nullish(),
   challenge: zod
     .object({
       id: zod.number(),
@@ -341,7 +341,7 @@ export const ListEventsResponseItem = zod.object({
   title: zod.string(),
   description: zod.string(),
   city: zod.string(),
-  date: zod.date(),
+  date: zod.string().datetime({}),
   category: zod.string(),
   points: zod.number(),
   active: zod.boolean(),
@@ -360,7 +360,7 @@ export const GetEventResponse = zod.object({
   title: zod.string(),
   description: zod.string(),
   city: zod.string(),
-  date: zod.date(),
+  date: zod.string().datetime({}),
   category: zod.string(),
   points: zod.number(),
   active: zod.boolean(),
@@ -387,7 +387,7 @@ export const GetUserProgressResponse = zod.object({
   streak: zod.number(),
   level: zod.number(),
   totalPoints: zod.number(),
-  updatedAt: zod.date().optional(),
+  updatedAt: zod.string().datetime({}).optional(),
 });
 
 /**
@@ -403,7 +403,7 @@ export const RegisterFeatureInterestBody = zod.object({
 export const ListOpenaiConversationsResponseItem = zod.object({
   id: zod.number(),
   title: zod.string(),
-  createdAt: zod.date(),
+  createdAt: zod.string().datetime({}),
 });
 export const ListOpenaiConversationsResponse = zod.array(
   ListOpenaiConversationsResponseItem,
@@ -427,14 +427,14 @@ export const GetOpenaiConversationParams = zod.object({
 export const GetOpenaiConversationResponse = zod.object({
   id: zod.number(),
   title: zod.string(),
-  createdAt: zod.date(),
+  createdAt: zod.string().datetime({}),
   messages: zod.array(
     zod.object({
       id: zod.number(),
       conversationId: zod.number(),
       role: zod.string(),
       content: zod.string(),
-      createdAt: zod.date(),
+      createdAt: zod.string().datetime({}),
     }),
   ),
 });
@@ -458,7 +458,7 @@ export const ListOpenaiMessagesResponseItem = zod.object({
   conversationId: zod.number(),
   role: zod.string(),
   content: zod.string(),
-  createdAt: zod.date(),
+  createdAt: zod.string().datetime({}),
 });
 export const ListOpenaiMessagesResponse = zod.array(
   ListOpenaiMessagesResponseItem,
@@ -555,7 +555,7 @@ export const AdminListEventsResponseItem = zod.object({
   title: zod.string(),
   description: zod.string(),
   city: zod.string(),
-  date: zod.date(),
+  date: zod.string().datetime({}),
   category: zod.string(),
   points: zod.number(),
   active: zod.boolean(),
@@ -569,7 +569,7 @@ export const AdminCreateEventBody = zod.object({
   title: zod.string(),
   description: zod.string(),
   city: zod.string(),
-  date: zod.date(),
+  date: zod.string().datetime({}),
   category: zod.string(),
   points: zod.number(),
   active: zod.boolean().optional(),
@@ -586,7 +586,7 @@ export const AdminUpdateEventBody = zod.object({
   title: zod.string().optional(),
   description: zod.string().optional(),
   city: zod.string().optional(),
-  date: zod.date().optional(),
+  date: zod.string().datetime({}).optional(),
   category: zod.string().optional(),
   points: zod.number().optional(),
   active: zod.boolean().optional(),
@@ -597,7 +597,7 @@ export const AdminUpdateEventResponse = zod.object({
   title: zod.string(),
   description: zod.string(),
   city: zod.string(),
-  date: zod.date(),
+  date: zod.string().datetime({}),
   category: zod.string(),
   points: zod.number(),
   active: zod.boolean(),
@@ -622,6 +622,6 @@ export const AdminListUsersResponseItem = zod.object({
   archetypeName: zod.string().nullish(),
   onboardingComplete: zod.boolean(),
   isAdmin: zod.boolean(),
-  createdAt: zod.date(),
+  createdAt: zod.string().datetime({}),
 });
 export const AdminListUsersResponse = zod.array(AdminListUsersResponseItem);

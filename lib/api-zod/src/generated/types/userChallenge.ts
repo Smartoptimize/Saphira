@@ -15,6 +15,6 @@ export interface UserChallenge {
   /** @nullable */
   notes?: string | null;
   /** @nullable */
-  completedAt?: Date | null;
+  completedAt?: string | null;
   challenge?: Challenge;
 }

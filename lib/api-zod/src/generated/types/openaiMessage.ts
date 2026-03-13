@@ -11,5 +11,5 @@ export interface OpenaiMessage {
   conversationId: number;
   role: string;
   content: string;
-  createdAt: Date;
+  createdAt: string;
 }

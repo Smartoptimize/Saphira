@@ -28,7 +28,7 @@ function userToProfile(user: typeof usersTable.$inferSelect) {
     onboardingComplete: user.onboardingComplete,
     isAdmin: user.isAdmin,
     profileImageUrl: user.profileImageUrl,
-    createdAt: user.createdAt,
+    createdAt: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
   };
 }
 

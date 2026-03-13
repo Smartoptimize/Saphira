@@ -22,6 +22,21 @@ import {
 
 const router: IRouter = Router();
 
+function serializeEvent(event: Record<string, unknown>) {
+  return {
+    ...event,
+    date: event.date instanceof Date ? event.date.toISOString() : event.date,
+    createdAt: event.createdAt instanceof Date ? event.createdAt.toISOString() : event.createdAt,
+  };
+}
+
+function serializeUser(user: Record<string, unknown>) {
+  return {
+    ...user,
+    createdAt: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
+  };
+}
+
 router.get("/admin/stats", requireAdmin, async (_req, res): Promise<void> => {
   const [userCount] = await db.select({ value: count() }).from(usersTable);
   const [challengeCount] = await db.select({ value: count() }).from(userChallengesTable);
@@ -89,7 +104,7 @@ router.delete("/admin/challenges/:id", requireAdmin, async (req, res): Promise<v
 
 router.get("/admin/events", requireAdmin, async (_req, res): Promise<void> => {
   const events = await db.select().from(eventsTable);
-  res.json(AdminListEventsResponse.parse(events));
+  res.json(AdminListEventsResponse.parse(events.map(serializeEvent)));
 });
 
 router.post("/admin/events", requireAdmin, async (req, res): Promise<void> => {
@@ -139,7 +154,7 @@ router.patch("/admin/events/:id", requireAdmin, async (req, res): Promise<void> 
     return;
   }
 
-  res.json(AdminUpdateEventResponse.parse(event));
+  res.json(AdminUpdateEventResponse.parse(serializeEvent(event)));
 });
 
 router.delete("/admin/events/:id", requireAdmin, async (req, res): Promise<void> => {
@@ -175,7 +190,7 @@ router.get("/admin/users", requireAdmin, async (_req, res): Promise<void> => {
     };
   }));
 
-  res.json(AdminListUsersResponse.parse(usersWithArchetype));
+  res.json(AdminListUsersResponse.parse(usersWithArchetype.map(serializeUser)));
 });
 
 export default router;
