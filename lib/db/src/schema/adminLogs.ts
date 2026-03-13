@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 export const adminLogsTable = pgTable("admin_logs", {
   id: serial("id").primaryKey(),
   action: text("action").notNull(),
-  actorId: integer("actor_id").notNull(),
+  actorId: varchar("actor_id").notNull(),
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
