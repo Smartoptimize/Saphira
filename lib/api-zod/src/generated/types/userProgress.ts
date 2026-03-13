@@ -8,7 +8,7 @@
 
 export interface UserProgress {
   id: number;
-  userId: number;
+  userId: string;
   datingEnergyScore: number;
   streak: number;
   level: number;

@@ -956,7 +956,7 @@ components:
         id:
           type: integer
         userId:
-          type: integer
+          type: string
         challengeId:
           type: integer
         status:
@@ -1004,7 +1004,7 @@ components:
         id:
           type: integer
         userId:
-          type: integer
+          type: string
         datingEnergyScore:
           type: integer
         streak:

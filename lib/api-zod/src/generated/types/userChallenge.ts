@@ -9,7 +9,7 @@ import type { Challenge } from "./challenge";
 
 export interface UserChallenge {
   id: number;
-  userId: number;
+  userId: string;
   challengeId: number;
   status: string;
   /** @nullable */

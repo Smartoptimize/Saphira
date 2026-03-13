@@ -281,7 +281,7 @@ export const GetChallengeResponse = zod.object({
  */
 export const ListUserChallengesResponseItem = zod.object({
   id: zod.number(),
-  userId: zod.number(),
+  userId: zod.string(),
   challengeId: zod.number(),
   status: zod.string(),
   notes: zod.string().nullish(),
@@ -315,7 +315,7 @@ export const CompleteChallengeBody = zod.object({
 
 export const CompleteChallengeResponse = zod.object({
   id: zod.number(),
-  userId: zod.number(),
+  userId: zod.string(),
   challengeId: zod.number(),
   status: zod.string(),
   notes: zod.string().nullish(),
@@ -386,7 +386,7 @@ export const LogEventAttendanceResponse = zod.object({
  */
 export const GetUserProgressResponse = zod.object({
   id: zod.number(),
-  userId: zod.number(),
+  userId: zod.string(),
   datingEnergyScore: zod.number(),
   streak: zod.number(),
   level: zod.number(),

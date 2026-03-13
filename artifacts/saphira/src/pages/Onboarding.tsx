@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card, Input, Label, Slider, AnimatedSection } from "@/components/ui";
-import { useCompleteOnboarding } from "@workspace/api-client-react";
+import { useCompleteOnboarding, getGetCurrentUserQueryKey } from "@workspace/api-client-react";
 import { Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
 
 export default function Onboarding() {
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
   const mutation = useCompleteOnboarding();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
@@ -24,7 +26,7 @@ export default function Onboarding() {
   const handleSubmit = () => {
     mutation.mutate({ data: formData }, {
       onSuccess: () => {
-        setLocation("/assessment");
+        queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
       }
     });
   };

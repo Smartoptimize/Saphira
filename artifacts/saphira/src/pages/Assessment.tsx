@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card, AnimatedSection } from "@/components/ui";
-import { useSubmitArchetypeAssessment } from "@workspace/api-client-react";
+import { useSubmitArchetypeAssessment, getGetCurrentUserQueryKey } from "@workspace/api-client-react";
 import { Sparkles, Crown, ArrowRight } from "lucide-react";
 
 const QUESTIONS = [
@@ -59,10 +60,11 @@ const QUESTIONS = [
 
 export default function Assessment() {
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
   const mutation = useSubmitArchetypeAssessment();
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<{ name: string; description: string; strengths: string; growthEdges: string; flirtingStyle: string } | null>(null);
 
   const handleAnswer = (index: number) => {
     const newAnswers = [...answers, index + 1];
@@ -75,6 +77,7 @@ export default function Assessment() {
       mutation.mutate({ data: { answers: newAnswers } }, {
         onSuccess: (res) => {
           setResult(res.archetype);
+          queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
         }
       });
     }

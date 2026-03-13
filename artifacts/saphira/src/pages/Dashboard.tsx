@@ -1,15 +1,20 @@
 import React from "react";
 import { Link } from "wouter";
-import { useGetCurrentUser, useGetUserProgress, useListUserChallenges } from "@workspace/api-client-react";
+import { useGetCurrentUser, useGetUserProgress, useListChallenges, useListEvents, useGetArchetype } from "@workspace/api-client-react";
 import { Card, Button, Badge, AnimatedSection } from "@/components/ui";
-import { Sparkles, Flame, Target, Trophy, ArrowRight, ShieldAlert } from "lucide-react";
+import { Sparkles, Flame, Target, Trophy, ArrowRight, ShieldAlert, Calendar, MapPin } from "lucide-react";
 
 export default function Dashboard() {
   const { data: user } = useGetCurrentUser();
   const { data: progress } = useGetUserProgress();
-  const { data: userChallenges } = useListUserChallenges();
+  const { data: challenges } = useListChallenges();
+  const { data: events } = useListEvents();
+  const { data: archetype } = useGetArchetype(user?.archetypeId ?? 0, {
+    query: { enabled: !!user?.archetypeId }
+  });
 
-  const activeChallenge = userChallenges?.find(uc => uc.status === "pending");
+  const nextChallenge = challenges?.[0];
+  const nextEvent = events?.[0];
 
   return (
     <div className="space-y-8 pb-12">
@@ -73,16 +78,16 @@ export default function Dashboard() {
             <Link href="/challenges" className="text-sm text-primary hover:underline font-medium">View all</Link>
           </div>
           
-          {activeChallenge ? (
+          {nextChallenge ? (
             <Card className="p-8 border-primary/20 bg-gradient-to-br from-card to-primary/5">
               <div className="flex justify-between items-start mb-4">
-                <Badge variant="outline" className="border-primary/30 text-primary">{activeChallenge.challenge?.category}</Badge>
+                <Badge variant="outline" className="border-primary/30 text-primary">{nextChallenge.category}</Badge>
                 <div className="flex items-center text-accent font-bold">
-                  <Sparkles className="w-4 h-4 mr-1"/> +{activeChallenge.challenge?.points} pts
+                  <Sparkles className="w-4 h-4 mr-1"/> +{nextChallenge.points} pts
                 </div>
               </div>
-              <h3 className="text-2xl font-bold mb-3">{activeChallenge.challenge?.title}</h3>
-              <p className="text-muted-foreground leading-relaxed mb-8">{activeChallenge.challenge?.description}</p>
+              <h3 className="text-2xl font-bold mb-3">{nextChallenge.title}</h3>
+              <p className="text-muted-foreground leading-relaxed mb-8">{nextChallenge.description}</p>
               
               <Link href="/challenges">
                 <Button className="w-full sm:w-auto">Complete Mission <ArrowRight className="w-4 h-4 ml-2"/></Button>
@@ -100,6 +105,30 @@ export default function Dashboard() {
               </Link>
             </Card>
           )}
+
+          {nextEvent && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-display font-bold">Next Event</h2>
+                <Link href="/events" className="text-sm text-primary hover:underline font-medium">View all</Link>
+              </div>
+              <Card glass className="p-6">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shrink-0">
+                    <Calendar className="w-6 h-6 text-white" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold mb-1">{nextEvent.title}</h3>
+                    <div className="flex items-center gap-3 text-sm text-muted-foreground mb-2">
+                      <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {nextEvent.city}</span>
+                      <span>{new Date(nextEvent.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                    </div>
+                    <p className="text-sm text-foreground/70">{nextEvent.description}</p>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          )}
         </AnimatedSection>
 
         <AnimatedSection delay={0.5} className="space-y-6">
@@ -110,14 +139,34 @@ export default function Dashboard() {
               <div className="w-20 h-20 rounded-full bg-background flex items-center justify-center mb-4 border-2 border-accent/50 shadow-xl shadow-accent/20">
                 <Sparkles className="w-10 h-10 text-accent" />
               </div>
-              <Badge variant="gold" className="mb-3">Level {progress?.level || 1} Archetype</Badge>
-              <h3 className="font-display text-2xl font-bold text-gradient-gold mb-4">
-                {/* Fallback to generic if user archetype string not directly populated on me endpoint */}
-                Magnetic Force
+              <Badge variant="gold" className="mb-3">Level {progress?.level || 1}</Badge>
+              <h3 className="font-display text-2xl font-bold text-gradient-gold mb-2">
+                {archetype?.name || "Discovering..."}
               </h3>
+              <p className="text-sm text-muted-foreground mb-4">{archetype?.flirtingStyle}</p>
               <Link href="/archetype" className="w-full">
                 <Button variant="glass" className="w-full">View Breakdown</Button>
               </Link>
+            </div>
+          </Card>
+
+          <Card glass className="p-6">
+            <h3 className="font-bold mb-3">Recent Progress</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground">Total Points</span>
+                <span className="font-bold text-accent">{progress?.totalPoints || 0}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground">Energy Score</span>
+                <span className="font-bold text-primary">{progress?.datingEnergyScore || 0}/100</span>
+              </div>
+              <div className="w-full bg-white/10 rounded-full h-2 mt-2">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all duration-500"
+                  style={{ width: `${progress?.datingEnergyScore || 0}%` }}
+                />
+              </div>
             </div>
           </Card>
         </AnimatedSection>

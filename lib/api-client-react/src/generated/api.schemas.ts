@@ -127,7 +127,7 @@ export interface Challenge {
 
 export interface UserChallenge {
   id: number;
-  userId: number;
+  userId: string;
   challengeId: number;
   status: string;
   /** @nullable */
@@ -154,7 +154,7 @@ export interface Event {
 
 export interface UserProgress {
   id: number;
-  userId: number;
+  userId: string;
   datingEnergyScore: number;
   streak: number;
   level: number;
