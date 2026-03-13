@@ -163,7 +163,6 @@ router.get("/admin/users", requireAdmin, async (_req, res): Promise<void> => {
       archetypeName = arch?.name ?? null;
     }
     return {
-      id: 0,
       authId: u.id,
       name: u.name,
       email: u.email,

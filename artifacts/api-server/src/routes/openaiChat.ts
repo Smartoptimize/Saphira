@@ -49,6 +49,7 @@ router.post("/openai/conversations", async (req, res): Promise<void> => {
   const [conversation] = await db.insert(conversationsTable).values({
     userId: req.user!.id,
     title: parsed.data.title,
+    mode: parsed.data.mode,
   }).returning();
 
   res.status(201).json(conversation);
@@ -170,7 +171,7 @@ router.post("/openai/conversations/:id/messages", async (req, res): Promise<void
     .where(eq(messagesTable.conversationId, params.data.id))
     .orderBy(messagesTable.createdAt);
 
-  const mode = conversation.title?.toLowerCase().replace(/ /g, "_") || "general";
+  const mode = conversation.mode || "general";
 
   let archetypeContext = "";
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.id));

@@ -52,7 +52,6 @@ export interface ErrorEnvelope {
 }
 
 export interface UserProfile {
-  id: number;
   authId: string;
   /** @nullable */
   name?: string | null;
@@ -217,7 +216,6 @@ export interface AdminStats {
 }
 
 export interface AdminUser {
-  id: number;
   authId: string;
   /** @nullable */
   name: string | null;
@@ -230,6 +228,7 @@ export interface AdminUser {
   /** @nullable */
   archetypeName?: string | null;
   onboardingComplete: boolean;
+  isAdmin: boolean;
   createdAt: string;
 }
 
@@ -247,8 +246,20 @@ export interface OpenaiMessage {
   createdAt: string;
 }
 
+export type CreateOpenaiConversationBodyMode =
+  (typeof CreateOpenaiConversationBodyMode)[keyof typeof CreateOpenaiConversationBodyMode];
+
+export const CreateOpenaiConversationBodyMode = {
+  prep: "prep",
+  roleplay: "roleplay",
+  reflect: "reflect",
+  date_idea: "date_idea",
+  text_help: "text_help",
+} as const;
+
 export interface CreateOpenaiConversationBody {
   title: string;
+  mode: CreateOpenaiConversationBodyMode;
 }
 
 export interface SendOpenaiMessageBody {

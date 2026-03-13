@@ -6,7 +6,15 @@ import { Sparkles, MessageSquare, Send, Plus, Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { cn, formatDate } from "@/lib/utils";
 
-const MODES = ["Prep", "Roleplay", "Reflect", "Date Idea", "Text Help"];
+const MODES = [
+  { label: "Prep", value: "prep" },
+  { label: "Roleplay", value: "roleplay" },
+  { label: "Reflect", value: "reflect" },
+  { label: "Date Idea", value: "date_idea" },
+  { label: "Text Help", value: "text_help" },
+];
+
+type Mode = (typeof MODES)[number];
 
 export default function Coach() {
   const { data: conversations, refetch: refetchConversations } = useListOpenaiConversations();
@@ -14,7 +22,7 @@ export default function Coach() {
   
   const [activeId, setActiveId] = useState<number | null>(null);
   const [input, setInput] = useState("");
-  const [activeMode, setActiveMode] = useState("Prep");
+  const [activeMode, setActiveMode] = useState(MODES[0]);
   
   const { data: activeConversation, isLoading: isLoadingConv } = useGetOpenaiConversation(activeId as number, { query: { enabled: !!activeId } });
   const { messages, setMessages, sendMessage, isStreaming } = useChatStream(activeId);
@@ -32,13 +40,12 @@ export default function Coach() {
   }, [messages, isStreaming]);
 
   const handleNewChat = () => {
-    createMutation.mutate({ data: { title: `New ${activeMode} Session` } }, {
+    createMutation.mutate({ data: { title: `${activeMode.label} Session`, mode: activeMode.value } }, {
       onSuccess: (res) => {
         refetchConversations();
         setActiveId(res.id);
         setMessages([]);
-        // Auto-send a hidden system-like prompt to guide the AI based on the mode selected
-        sendMessage(`[System Note: The user wants to start a new session in "${activeMode}" mode. Please introduce yourself playfully and ask how you can help with their ${activeMode}.]`);
+        sendMessage(`[System Note: The user wants to start a new session in "${activeMode.value}" mode. Please introduce yourself playfully and ask how you can help with their ${activeMode.label.toLowerCase()}.]`);
       }
     });
   };
@@ -149,23 +156,23 @@ export default function Coach() {
             <div className="flex flex-wrap justify-center gap-3 mb-8">
               {MODES.map(mode => (
                 <button
-                  key={mode}
+                  key={mode.value}
                   onClick={() => setActiveMode(mode)}
                   className={cn(
                     "px-5 py-2 rounded-full border text-sm font-medium transition-all duration-300",
-                    activeMode === mode 
+                    activeMode.value === mode.value 
                       ? "border-primary bg-primary/20 text-primary shadow-[0_0_15px_rgba(236,72,153,0.3)]" 
                       : "border-white/10 text-foreground/70 hover:bg-white/5 hover:text-foreground"
                   )}
                 >
-                  {mode}
+                  {mode.label}
                 </button>
               ))}
             </div>
             
             <Button size="lg" onClick={handleNewChat} disabled={createMutation.isPending} className="rounded-full px-8">
               {createMutation.isPending ? <Loader2 className="w-5 h-5 mr-2 animate-spin"/> : <MessageSquare className="w-5 h-5 mr-2" />}
-              Start {activeMode} Session
+              Start {activeMode.label} Session
             </Button>
           </div>
         )}

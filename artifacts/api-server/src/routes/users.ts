@@ -13,20 +13,8 @@ import {
 
 const router: IRouter = Router();
 
-router.get("/users/me", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user.id));
-  if (!user) {
-    res.status(404).json({ error: "User not found" });
-    return;
-  }
-
-  res.json(GetCurrentUserResponse.parse({
-    id: 0,
+function userToProfile(user: typeof usersTable.$inferSelect) {
+  return {
     authId: user.id,
     name: user.name,
     email: user.email,
@@ -41,7 +29,22 @@ router.get("/users/me", async (req, res): Promise<void> => {
     isAdmin: user.isAdmin,
     profileImageUrl: user.profileImageUrl,
     createdAt: user.createdAt,
-  }));
+  };
+}
+
+router.get("/users/me", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user.id));
+  if (!user) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+
+  res.json(GetCurrentUserResponse.parse(userToProfile(user)));
 });
 
 router.patch("/users/me", async (req, res): Promise<void> => {
@@ -62,23 +65,7 @@ router.patch("/users/me", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(UpdateCurrentUserResponse.parse({
-    id: 0,
-    authId: updated.id,
-    name: updated.name,
-    email: updated.email,
-    city: updated.city,
-    ageVerified: updated.ageVerified,
-    preferredVoice: updated.preferredVoice,
-    goal: updated.goal,
-    confidenceLevel: updated.confidenceLevel,
-    primaryStruggle: updated.primaryStruggle,
-    archetypeId: updated.archetypeId ?? null,
-    onboardingComplete: updated.onboardingComplete,
-    isAdmin: updated.isAdmin,
-    profileImageUrl: updated.profileImageUrl,
-    createdAt: updated.createdAt,
-  }));
+  res.json(UpdateCurrentUserResponse.parse(userToProfile(updated)));
 });
 
 router.post("/users/onboarding", async (req, res): Promise<void> => {
@@ -90,6 +77,11 @@ router.post("/users/onboarding", async (req, res): Promise<void> => {
   const parsed = CompleteOnboardingBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  if (!parsed.data.ageVerified) {
+    res.status(400).json({ error: "You must be 18 or older to use Saphira." });
     return;
   }
 
@@ -120,23 +112,7 @@ router.post("/users/onboarding", async (req, res): Promise<void> => {
     });
   }
 
-  res.json(CompleteOnboardingResponse.parse({
-    id: 0,
-    authId: updated.id,
-    name: updated.name,
-    email: updated.email,
-    city: updated.city,
-    ageVerified: updated.ageVerified,
-    preferredVoice: updated.preferredVoice,
-    goal: updated.goal,
-    confidenceLevel: updated.confidenceLevel,
-    primaryStruggle: updated.primaryStruggle,
-    archetypeId: updated.archetypeId ?? null,
-    onboardingComplete: updated.onboardingComplete,
-    isAdmin: updated.isAdmin,
-    profileImageUrl: updated.profileImageUrl,
-    createdAt: updated.createdAt,
-  }));
+  res.json(CompleteOnboardingResponse.parse(userToProfile(updated)));
 });
 
 router.post("/users/archetype-assessment", async (req, res): Promise<void> => {
@@ -164,23 +140,7 @@ router.post("/users/archetype-assessment", async (req, res): Promise<void> => {
 
   res.json(SubmitArchetypeAssessmentResponse.parse({
     archetype,
-    user: {
-      id: 0,
-      authId: updated.id,
-      name: updated.name,
-      email: updated.email,
-      city: updated.city,
-      ageVerified: updated.ageVerified,
-      preferredVoice: updated.preferredVoice,
-      goal: updated.goal,
-      confidenceLevel: updated.confidenceLevel,
-      primaryStruggle: updated.primaryStruggle,
-      archetypeId: updated.archetypeId ?? null,
-      onboardingComplete: updated.onboardingComplete,
-      isAdmin: updated.isAdmin,
-      profileImageUrl: updated.profileImageUrl,
-      createdAt: updated.createdAt,
-    },
+    user: userToProfile(updated),
   }));
 });
 

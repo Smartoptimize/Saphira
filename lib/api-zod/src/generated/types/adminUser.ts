@@ -7,7 +7,6 @@
  */
 
 export interface AdminUser {
-  id: number;
   authId: string;
   /** @nullable */
   name: string | null;
@@ -20,5 +19,6 @@ export interface AdminUser {
   /** @nullable */
   archetypeName?: string | null;
   onboardingComplete: boolean;
+  isAdmin: boolean;
   createdAt: Date;
 }

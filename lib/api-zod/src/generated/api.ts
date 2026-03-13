@@ -103,7 +103,6 @@ export const LogoutMobileSessionResponse = zod.object({
  * @summary Get current user profile
  */
 export const GetCurrentUserResponse = zod.object({
-  id: zod.number(),
   authId: zod.string(),
   name: zod.string().nullish(),
   email: zod.string().nullish(),
@@ -133,7 +132,6 @@ export const UpdateCurrentUserBody = zod.object({
 });
 
 export const UpdateCurrentUserResponse = zod.object({
-  id: zod.number(),
   authId: zod.string(),
   name: zod.string().nullish(),
   email: zod.string().nullish(),
@@ -164,7 +162,6 @@ export const CompleteOnboardingBody = zod.object({
 });
 
 export const CompleteOnboardingResponse = zod.object({
-  id: zod.number(),
   authId: zod.string(),
   name: zod.string().nullish(),
   email: zod.string().nullish(),
@@ -198,7 +195,6 @@ export const SubmitArchetypeAssessmentResponse = zod.object({
     flirtingStyle: zod.string(),
   }),
   user: zod.object({
-    id: zod.number(),
     authId: zod.string(),
     name: zod.string().nullish(),
     email: zod.string().nullish(),
@@ -418,6 +414,7 @@ export const ListOpenaiConversationsResponse = zod.array(
  */
 export const CreateOpenaiConversationBody = zod.object({
   title: zod.string(),
+  mode: zod.enum(["prep", "roleplay", "reflect", "date_idea", "text_help"]),
 });
 
 /**
@@ -617,7 +614,6 @@ export const AdminDeleteEventParams = zod.object({
  * @summary List all users (admin)
  */
 export const AdminListUsersResponseItem = zod.object({
-  id: zod.number(),
   authId: zod.string(),
   name: zod.string().nullable(),
   email: zod.string().nullable(),
@@ -625,6 +621,7 @@ export const AdminListUsersResponseItem = zod.object({
   archetypeId: zod.number().nullable(),
   archetypeName: zod.string().nullish(),
   onboardingComplete: zod.boolean(),
+  isAdmin: zod.boolean(),
   createdAt: zod.date(),
 });
 export const AdminListUsersResponse = zod.array(AdminListUsersResponseItem);

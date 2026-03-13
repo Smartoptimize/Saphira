@@ -6,6 +6,7 @@ export const conversationsTable = pgTable("conversations", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull(),
   title: text("title").notNull(),
+  mode: varchar("mode", { length: 20 }).notNull().default("prep"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

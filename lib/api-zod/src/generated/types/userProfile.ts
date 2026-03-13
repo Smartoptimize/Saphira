@@ -7,7 +7,6 @@
  */
 
 export interface UserProfile {
-  id: number;
   authId: string;
   /** @nullable */
   name?: string | null;

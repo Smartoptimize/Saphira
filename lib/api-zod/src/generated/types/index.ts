@@ -20,6 +20,7 @@ export * from "./completeChallengeBody";
 export * from "./createChallengeBody";
 export * from "./createEventBody";
 export * from "./createOpenaiConversationBody";
+export * from "./createOpenaiConversationBodyMode";
 export * from "./errorEnvelope";
 export * from "./event";
 export * from "./featureInterestBody";

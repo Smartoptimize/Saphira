@@ -826,10 +826,8 @@ components:
 
     UserProfile:
       type: object
-      required: [id, authId, onboardingComplete, archetypeId]
+      required: [authId, onboardingComplete, archetypeId]
       properties:
-        id:
-          type: integer
         authId:
           type: string
         name:
@@ -1120,10 +1118,8 @@ components:
 
     AdminUser:
       type: object
-      required: [id, authId, name, email, city, archetypeId, onboardingComplete, createdAt]
+      required: [authId, name, email, city, archetypeId, onboardingComplete, isAdmin, createdAt]
       properties:
-        id:
-          type: integer
         authId:
           type: string
         name:
@@ -1137,6 +1133,8 @@ components:
         archetypeName:
           type: [string, 'null']
         onboardingComplete:
+          type: boolean
+        isAdmin:
           type: boolean
         createdAt:
           type: string
@@ -1181,8 +1179,12 @@ components:
       properties:
         title:
           type: string
+        mode:
+          type: string
+          enum: [prep, roleplay, reflect, date_idea, text_help]
       required:
         - title
+        - mode
     SendOpenaiMessageBody:
       type: object
       properties:
