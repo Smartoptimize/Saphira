@@ -8,6 +8,13 @@
 
 export * from "./adminStats";
 export * from "./adminUser";
+export * from "./agoraAgentStartRequest";
+export * from "./agoraAgentStartResponse";
+export * from "./agoraAgentStopRequest";
+export * from "./agoraAgentStopRequestMessagesItem";
+export * from "./agoraAgentStopResponse";
+export * from "./agoraTokenRequest";
+export * from "./agoraTokenResponse";
 export * from "./archetype";
 export * from "./archetypeAssessmentBody";
 export * from "./archetypeResult";

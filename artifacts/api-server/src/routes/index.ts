@@ -8,6 +8,7 @@ import eventsRouter from "./events";
 import progressRouter from "./progress";
 import featureInterestRouter from "./featureInterest";
 import openaiChatRouter from "./openaiChat";
+import agoraRouter from "./agora";
 import adminRouter from "./admin";
 
 const router: IRouter = Router();
@@ -21,6 +22,7 @@ router.use(eventsRouter);
 router.use(progressRouter);
 router.use(featureInterestRouter);
 router.use(openaiChatRouter);
+router.use(agoraRouter);
 router.use(adminRouter);
 
 export default router;

@@ -277,6 +277,42 @@ export interface OpenaiError {
   error: string;
 }
 
+export interface AgoraTokenRequest {
+  conversationId: number;
+  uid: number;
+}
+
+export interface AgoraTokenResponse {
+  token: string;
+  appId: string;
+  uid: number;
+  channelName: string;
+}
+
+export interface AgoraAgentStartRequest {
+  conversationId: number;
+}
+
+export interface AgoraAgentStartResponse {
+  agentId: string;
+  channelName: string;
+  greeting: string;
+}
+
+export type AgoraAgentStopRequestMessagesItem = {
+  role: string;
+  content: string;
+};
+
+export interface AgoraAgentStopRequest {
+  conversationId: number;
+  messages?: AgoraAgentStopRequestMessagesItem[];
+}
+
+export interface AgoraAgentStopResponse {
+  stopped: boolean;
+}
+
 /**
  * Opaque session token — `Bearer <sid>`.
  */

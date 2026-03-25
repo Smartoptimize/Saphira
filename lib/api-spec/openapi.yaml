@@ -26,6 +26,8 @@ tags:
     description: User progress tracking
   - name: features
     description: Feature interest tracking
+  - name: agora
+    description: Agora voice conversation operations
   - name: admin
     description: Admin dashboard operations
 paths:
@@ -620,6 +622,63 @@ paths:
             text/event-stream: {}
         "413":
           description: Text too long
+
+  /agora/token:
+    post:
+      operationId: getAgoraToken
+      tags: [agora]
+      summary: Generate an Agora RTC token for joining a voice channel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgoraTokenRequest"
+      responses:
+        "200":
+          description: Token generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgoraTokenResponse"
+
+  /agora/agent/start:
+    post:
+      operationId: startAgoraAgent
+      tags: [agora]
+      summary: Start an Agora Conversational AI agent for a coaching session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgoraAgentStartRequest"
+      responses:
+        "200":
+          description: Agent started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgoraAgentStartResponse"
+
+  /agora/agent/stop:
+    post:
+      operationId: stopAgoraAgent
+      tags: [agora]
+      summary: Stop an Agora Conversational AI agent and persist the transcript
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgoraAgentStopRequest"
+      responses:
+        "200":
+          description: Agent stopped
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgoraAgentStopResponse"
 
   /admin/stats:
     get:
@@ -1272,3 +1331,67 @@ components:
           type: string
       required:
         - error
+
+    AgoraTokenRequest:
+      type: object
+      required: [conversationId, uid]
+      properties:
+        conversationId:
+          type: integer
+        uid:
+          type: integer
+
+    AgoraTokenResponse:
+      type: object
+      required: [token, appId, uid, channelName]
+      properties:
+        token:
+          type: string
+        appId:
+          type: string
+        uid:
+          type: integer
+        channelName:
+          type: string
+
+    AgoraAgentStartRequest:
+      type: object
+      required: [conversationId]
+      properties:
+        conversationId:
+          type: integer
+
+    AgoraAgentStartResponse:
+      type: object
+      required: [agentId, channelName, greeting]
+      properties:
+        agentId:
+          type: string
+        channelName:
+          type: string
+        greeting:
+          type: string
+
+    AgoraAgentStopRequest:
+      type: object
+      required: [conversationId]
+      properties:
+        conversationId:
+          type: integer
+        messages:
+          type: array
+          items:
+            type: object
+            required: [role, content]
+            properties:
+              role:
+                type: string
+              content:
+                type: string
+
+    AgoraAgentStopResponse:
+      type: object
+      required: [stopped]
+      properties:
+        stopped:
+          type: boolean

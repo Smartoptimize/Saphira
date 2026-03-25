@@ -494,6 +494,53 @@ export const TextToSpeechBody = zod.object({
 });
 
 /**
+ * @summary Generate an Agora RTC token for joining a voice channel
+ */
+export const GetAgoraTokenBody = zod.object({
+  conversationId: zod.number(),
+  uid: zod.number(),
+});
+
+export const GetAgoraTokenResponse = zod.object({
+  token: zod.string(),
+  appId: zod.string(),
+  uid: zod.number(),
+  channelName: zod.string(),
+});
+
+/**
+ * @summary Start an Agora Conversational AI agent for a coaching session
+ */
+export const StartAgoraAgentBody = zod.object({
+  conversationId: zod.number(),
+});
+
+export const StartAgoraAgentResponse = zod.object({
+  agentId: zod.string(),
+  channelName: zod.string(),
+  greeting: zod.string(),
+});
+
+/**
+ * @summary Stop an Agora Conversational AI agent and persist the transcript
+ */
+export const StopAgoraAgentBody = zod.object({
+  conversationId: zod.number(),
+  messages: zod
+    .array(
+      zod.object({
+        role: zod.string(),
+        content: zod.string(),
+      }),
+    )
+    .optional(),
+});
+
+export const StopAgoraAgentResponse = zod.object({
+  stopped: zod.boolean(),
+});
+
+/**
  * @summary Get admin dashboard statistics
  */
 export const GetAdminStatsResponse = zod.object({

@@ -1,12 +1,19 @@
-import React, { useState, useRef, useEffect } from "react";
-import { useListOpenaiConversations, useCreateOpenaiConversation, useGetOpenaiConversation } from "@workspace/api-client-react";
-import { useVoiceRecorder } from "@workspace/integrations-openai-ai-react";
-import { decodePCM16ToFloat32 } from "@workspace/integrations-openai-ai-react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
+import {
+  useListOpenaiConversations,
+  useCreateOpenaiConversation,
+  useGetOpenaiConversation,
+  useGetAgoraToken,
+  useStartAgoraAgent,
+  useStopAgoraAgent,
+} from "@workspace/api-client-react";
 import { useChatStream } from "@/hooks/use-chat-stream";
+import { useAgora } from "@/hooks/use-agora";
 import { Card, Button, Input, AnimatedSection } from "@/components/ui";
-import { Sparkles, MessageSquare, Send, Plus, Loader2, Mic, MicOff, Volume2, Keyboard } from "lucide-react";
+import { Sparkles, MessageSquare, Send, Plus, Loader2, Mic, MicOff, Volume2, Keyboard, Phone, PhoneOff } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 
 const MODES = [
   { label: "Prep", value: "prep" },
@@ -16,24 +23,104 @@ const MODES = [
   { label: "Text Help", value: "text_help" },
 ];
 
-type Mode = (typeof MODES)[number];
+function SaphiraOrb({ volume, isSpeaking, isConnected }: { volume: number; isSpeaking: boolean; isConnected: boolean }) {
+  const scale = 1 + volume * 0.4;
+  const glowIntensity = isSpeaking ? 0.6 + volume * 0.4 : 0.3;
+
+  return (
+    <div className="relative flex items-center justify-center">
+      <motion.div
+        className="absolute w-48 h-48 rounded-full"
+        animate={{
+          scale: isConnected ? [1, 1.15, 1] : 1,
+          opacity: isConnected ? [0.2, 0.35, 0.2] : 0.1,
+        }}
+        transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+        style={{
+          background: "radial-gradient(circle, rgba(236,72,153,0.3) 0%, transparent 70%)",
+        }}
+      />
+      <motion.div
+        className="absolute w-36 h-36 rounded-full"
+        animate={{
+          scale: isConnected ? [1, 1.1, 1] : 1,
+          opacity: isConnected ? [0.3, 0.5, 0.3] : 0.15,
+        }}
+        transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut", delay: 0.3 }}
+        style={{
+          background: "radial-gradient(circle, rgba(168,85,247,0.4) 0%, transparent 70%)",
+        }}
+      />
+      <motion.div
+        className="w-28 h-28 rounded-full flex items-center justify-center relative z-10"
+        animate={{
+          scale: isConnected ? scale : 1,
+        }}
+        transition={{ duration: 0.15, ease: "easeOut" }}
+        style={{
+          background: `radial-gradient(circle at 35% 35%, rgba(236,72,153,${glowIntensity}) 0%, rgba(168,85,247,${glowIntensity * 0.8}) 40%, rgba(120,60,200,${glowIntensity * 0.5}) 70%, rgba(60,20,120,0.3) 100%)`,
+          boxShadow: isSpeaking
+            ? `0 0 ${30 + volume * 40}px rgba(236,72,153,${0.3 + volume * 0.3}), 0 0 ${60 + volume * 60}px rgba(168,85,247,${0.2 + volume * 0.2})`
+            : isConnected
+              ? "0 0 30px rgba(236,72,153,0.2), 0 0 60px rgba(168,85,247,0.1)"
+              : "0 0 20px rgba(236,72,153,0.1)",
+        }}
+      >
+        {isSpeaking && (
+          <div className="flex items-center gap-1">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <motion.div
+                key={i}
+                className="w-1 bg-white/80 rounded-full"
+                animate={{
+                  height: [4, 8 + volume * 20, 4],
+                }}
+                transition={{
+                  duration: 0.4 + i * 0.1,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  delay: i * 0.08,
+                }}
+              />
+            ))}
+          </div>
+        )}
+        {!isSpeaking && isConnected && (
+          <div className="w-3 h-3 rounded-full bg-white/40 animate-pulse" />
+        )}
+        {!isConnected && (
+          <Sparkles className="w-8 h-8 text-white/50" />
+        )}
+      </motion.div>
+    </div>
+  );
+}
 
 export default function Coach() {
   const { data: conversations, refetch: refetchConversations } = useListOpenaiConversations();
   const createMutation = useCreateOpenaiConversation();
+  const getTokenMutation = useGetAgoraToken();
+  const startAgentMutation = useStartAgoraAgent();
+  const stopAgentMutation = useStopAgoraAgent();
 
   const [activeId, setActiveId] = useState<number | null>(null);
   const [input, setInput] = useState("");
   const [activeMode, setActiveMode] = useState(MODES[0]);
   const [isVoiceMode, setIsVoiceMode] = useState(true);
-  const [isProcessingVoice, setIsProcessingVoice] = useState(false);
-  const [voiceTranscript, setVoiceTranscript] = useState("");
+  const [agentVolume, setAgentVolume] = useState(0);
+  const [agentSpeaking, setAgentSpeaking] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState<Array<{ role: string; content: string }>>([]);
+
+  const activeSessionRef = useRef<{ conversationId: number; agentId: string } | null>(null);
 
   const { data: activeConversation, isLoading: isLoadingConv } = useGetOpenaiConversation(activeId as number, { query: { queryKey: ["/api/openai/conversations", activeId], enabled: !!activeId } });
   const { messages, setMessages, sendMessage, isStreaming } = useChatStream(activeId);
   const endOfMessagesRef = useRef<HTMLDivElement>(null);
-  const recorder = useVoiceRecorder();
-  const playbackRef = useRef<{ context: AudioContext; workletNode: AudioWorkletNode } | null>(null);
+
+  const agora = useAgora({
+    onAgentVolumeChange: setAgentVolume,
+    onAgentSpeakingChange: setAgentSpeaking,
+  });
 
   useEffect(() => {
     if (activeConversation?.messages) {
@@ -43,111 +130,78 @@ export default function Coach() {
 
   useEffect(() => {
     endOfMessagesRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isStreaming]);
+  }, [messages, isStreaming, voiceTranscript]);
 
-  const ensurePlayback = async () => {
-    if (playbackRef.current) {
-      if (playbackRef.current.context.state === 'suspended') {
-        await playbackRef.current.context.resume();
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      const session = activeSessionRef.current;
+      if (session) {
+        navigator.sendBeacon(
+          "/api/agora/agent/stop",
+          new Blob(
+            [JSON.stringify({ conversationId: session.conversationId, messages: voiceTranscript })],
+            { type: "application/json" }
+          )
+        );
       }
-      return playbackRef.current;
-    }
-    const workletPath = `${import.meta.env.BASE_URL}audio-playback-worklet.js`;
-    const ctx = new AudioContext({ sampleRate: 24000 });
-    await ctx.audioWorklet.addModule(workletPath);
-    const workletNode = new AudioWorkletNode(ctx, 'audio-playback-processor');
-    workletNode.connect(ctx.destination);
-    playbackRef.current = { context: ctx, workletNode };
-    return playbackRef.current;
-  };
+    };
 
-  const handleVoiceToggle = async () => {
-    if (recorder.state === 'recording') {
-      const blob = await recorder.stopRecording();
-      if (blob && activeId) {
-        setIsProcessingVoice(true);
-        setVoiceTranscript("");
-
-        const audioBase64 = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const result = reader.result as string;
-            resolve(result.split(',')[1]);
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-
-        setMessages(prev => [...prev, { role: 'user', content: '🎤 [Voice message]' }]);
-        setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
-
-        try {
-          const playback = await ensurePlayback();
-
-          const res = await fetch(`/api/openai/conversations/${activeId}/voice-messages`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ audio: audioBase64 }),
-          });
-
-          if (!res.ok) throw new Error("Failed to send voice message");
-
-          const reader = res.body?.getReader();
-          const decoder = new TextDecoder();
-          let fullTranscript = "";
-
-          if (reader) {
-            let buffer = '';
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-
-              buffer += decoder.decode(value, { stream: true });
-              const lines = buffer.split('\n');
-              buffer = lines.pop() || '';
-
-              for (const line of lines) {
-                if (line.startsWith('data: ')) {
-                  const dataStr = line.slice(6).trim();
-                  if (!dataStr) continue;
-                  try {
-                    const data = JSON.parse(dataStr);
-                    if (data.done) break;
-                    if (data.type === 'user_transcript' && data.data) {
-                      setMessages(prev => {
-                        const newMsgs = [...prev];
-                        newMsgs[newMsgs.length - 2] = { role: 'user', content: data.data };
-                        return newMsgs;
-                      });
-                    }
-                    if (data.type === 'audio' && data.data) {
-                      const float32 = decodePCM16ToFloat32(data.data);
-                      playback.workletNode.port.postMessage({ type: 'audio', samples: float32 });
-                    }
-                    if (data.type === 'transcript' && data.data) {
-                      fullTranscript += data.data;
-                      setVoiceTranscript(fullTranscript);
-                      setMessages(prev => {
-                        const newMsgs = [...prev];
-                        newMsgs[newMsgs.length - 1] = { role: 'assistant', content: fullTranscript };
-                        return newMsgs;
-                      });
-                    }
-                  } catch {}
-                }
-              }
-            }
-          }
-        } catch (err) {
-          console.error('Voice error:', err);
-        } finally {
-          setIsProcessingVoice(false);
-        }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      const session = activeSessionRef.current;
+      if (session) {
+        navigator.sendBeacon(
+          "/api/agora/agent/stop",
+          new Blob(
+            [JSON.stringify({ conversationId: session.conversationId, messages: voiceTranscript })],
+            { type: "application/json" }
+          )
+        );
       }
-    } else {
-      await recorder.startRecording();
+    };
+  }, [voiceTranscript]);
+
+  const handleStartVoiceSession = useCallback(async (conversationId: number) => {
+    const uid = Math.floor(Math.random() * 100000) + 1;
+
+    try {
+      const tokenRes = await getTokenMutation.mutateAsync({ data: { conversationId, uid } });
+
+      await agora.join(tokenRes.appId, tokenRes.channelName, tokenRes.token, uid);
+
+      const agentRes = await startAgentMutation.mutateAsync({
+        data: { conversationId },
+      });
+
+      activeSessionRef.current = { conversationId, agentId: agentRes.agentId };
+      setVoiceTranscript([{ role: "assistant", content: agentRes.greeting }]);
+    } catch (err) {
+      console.error("Failed to start voice session:", err);
+      await agora.leave();
     }
-  };
+  }, [agora, getTokenMutation, startAgentMutation]);
+
+  const handleEndVoiceSession = useCallback(async () => {
+    const session = activeSessionRef.current;
+    if (!session) return;
+
+    try {
+      await stopAgentMutation.mutateAsync({
+        data: {
+          conversationId: session.conversationId,
+          messages: voiceTranscript,
+        },
+      });
+    } catch (err) {
+      console.error("Failed to stop agent:", err);
+    }
+
+    await agora.leave();
+    activeSessionRef.current = null;
+    setVoiceTranscript([]);
+    refetchConversations();
+  }, [voiceTranscript, agora, stopAgentMutation, refetchConversations]);
 
   const handleNewChat = () => {
     createMutation.mutate({ data: { title: `${activeMode.label} Session`, mode: activeMode.value as "prep" | "roleplay" | "reflect" | "date_idea" | "text_help" } }, {
@@ -155,7 +209,11 @@ export default function Coach() {
         refetchConversations();
         setActiveId(res.id);
         setMessages([]);
-        if (!isVoiceMode) {
+        setVoiceTranscript([]);
+
+        if (isVoiceMode) {
+          handleStartVoiceSession(res.id);
+        } else {
           sendMessage(`[System Note: The user wants to start a new session in "${activeMode.value}" mode. Please introduce yourself playfully and ask how you can help with their ${activeMode.label.toLowerCase()}.]`);
         }
       }
@@ -169,14 +227,14 @@ export default function Coach() {
     setInput("");
   };
 
-  const isRecording = recorder.state === 'recording';
-  const isBusy = isStreaming || isProcessingVoice;
+  const isAgoraConnected = agora.state === "connected";
+  const isAgoraConnecting = agora.state === "connecting";
 
   return (
     <div className="h-[calc(100vh-8rem)] flex gap-6">
       <Card glass className="w-80 hidden lg:flex flex-col border-white/5 rounded-3xl overflow-hidden shadow-2xl">
         <div className="p-4 border-b border-white/5 bg-white/5">
-          <Button onClick={handleNewChat} disabled={createMutation.isPending} className="w-full justify-start rounded-xl" variant="glass">
+          <Button onClick={handleNewChat} disabled={createMutation.isPending || isAgoraConnected} className="w-full justify-start rounded-xl" variant="glass">
             {createMutation.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
             New Session
           </Button>
@@ -185,10 +243,13 @@ export default function Coach() {
           {conversations?.map((conv) => (
             <button
               key={conv.id}
-              onClick={() => setActiveId(conv.id)}
+              onClick={() => {
+                if (!isAgoraConnected) setActiveId(conv.id);
+              }}
               className={cn(
                 "w-full text-left p-3 rounded-xl flex items-center gap-3 transition-colors",
-                activeId === conv.id ? "bg-primary/20 text-primary" : "hover:bg-white/5 text-foreground/70"
+                activeId === conv.id ? "bg-primary/20 text-primary" : "hover:bg-white/5 text-foreground/70",
+                isAgoraConnected && activeId !== conv.id && "opacity-50 cursor-not-allowed"
               )}
             >
               <MessageSquare className="w-4 h-4 shrink-0" />
@@ -210,113 +271,196 @@ export default function Coach() {
           <>
             <div className="h-16 border-b border-white/5 bg-background/50 backdrop-blur-xl flex items-center justify-between px-6 z-10">
               <h3 className="font-semibold">{activeConversation?.title || "Saphira"}</h3>
-              <button
-                onClick={() => setIsVoiceMode(!isVoiceMode)}
-                className={cn(
-                  "flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all",
-                  isVoiceMode
-                    ? "bg-primary/20 text-primary border border-primary/30"
-                    : "bg-white/5 text-muted-foreground border border-white/10 hover:bg-white/10"
+              <div className="flex items-center gap-3">
+                {isAgoraConnected && (
+                  <div className="flex items-center gap-2 text-xs text-green-400">
+                    <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                    Live
+                  </div>
                 )}
-              >
-                {isVoiceMode ? <Volume2 className="w-3.5 h-3.5" /> : <Keyboard className="w-3.5 h-3.5" />}
-                {isVoiceMode ? "Voice" : "Text"}
-              </button>
+                {!isAgoraConnected && (
+                  <button
+                    onClick={() => setIsVoiceMode(!isVoiceMode)}
+                    className={cn(
+                      "flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all",
+                      isVoiceMode
+                        ? "bg-primary/20 text-primary border border-primary/30"
+                        : "bg-white/5 text-muted-foreground border border-white/10 hover:bg-white/10"
+                    )}
+                  >
+                    {isVoiceMode ? <Volume2 className="w-3.5 h-3.5" /> : <Keyboard className="w-3.5 h-3.5" />}
+                    {isVoiceMode ? "Voice" : "Text"}
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-6 z-10 relative">
-              {isLoadingConv ? (
-                <div className="flex justify-center py-10"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
-              ) : (
-                messages.filter(m => !m.content.startsWith('[System Note')).map((msg, i) => (
-                  <AnimatedSection key={i} className={cn("flex", msg.role === 'user' ? "justify-end" : "justify-start")}>
-                    <div className={cn(
-                      "max-w-[80%] rounded-2xl p-4 shadow-md",
-                      msg.role === 'user'
-                        ? "bg-primary text-primary-foreground rounded-br-sm"
-                        : "glass-card rounded-bl-sm prose prose-invert prose-p:leading-relaxed prose-pre:bg-black/50 max-w-2xl"
-                    )}>
-                      {msg.role === 'assistant' ? (
-                        <ReactMarkdown>{msg.content || '...'}</ReactMarkdown>
-                      ) : (
-                        <p>{msg.content}</p>
-                      )}
-                    </div>
-                  </AnimatedSection>
-                ))
-              )}
-              <div ref={endOfMessagesRef} />
-            </div>
+            {isVoiceMode ? (
+              <div className="flex-1 flex flex-col z-10 relative">
+                <div className="flex-1 flex flex-col items-center justify-center p-8">
+                  <SaphiraOrb
+                    volume={agentVolume}
+                    isSpeaking={agentSpeaking}
+                    isConnected={isAgoraConnected}
+                  />
 
-            <div className="p-4 bg-background/80 backdrop-blur-xl border-t border-white/5 z-10">
-              {isVoiceMode ? (
-                <div className="flex flex-col items-center gap-3">
-                  {voiceTranscript && isProcessingVoice && (
-                    <div className="text-sm text-muted-foreground max-w-md text-center italic animate-pulse">
-                      Saphira is speaking...
+                  <AnimatePresence>
+                    {isAgoraConnected && (
+                      <motion.p
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        className="mt-6 text-sm text-muted-foreground text-center"
+                      >
+                        {agentSpeaking ? "Saphira is speaking..." : "Listening to you..."}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+
+                  {isAgoraConnecting && (
+                    <div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Connecting...
                     </div>
                   )}
-                  <div className="flex items-center gap-4">
-                    <button
-                      onClick={handleVoiceToggle}
-                      disabled={isBusy && !isRecording}
-                      className={cn(
-                        "w-16 h-16 rounded-full flex items-center justify-center transition-all duration-300 shadow-xl",
-                        isRecording
-                          ? "bg-red-500 shadow-red-500/30 animate-pulse scale-110"
-                          : isBusy
-                            ? "bg-white/10 cursor-not-allowed"
-                            : "bg-gradient-to-br from-primary to-fuchsia-600 shadow-primary/30 hover:scale-105 hover:shadow-primary/50"
-                      )}
-                    >
-                      {isProcessingVoice ? (
-                        <Loader2 className="w-7 h-7 text-white animate-spin" />
-                      ) : isRecording ? (
-                        <MicOff className="w-7 h-7 text-white" />
-                      ) : (
-                        <Mic className="w-7 h-7 text-white" />
-                      )}
-                    </button>
-                    <button
-                      onClick={() => setIsVoiceMode(false)}
-                      className="p-3 rounded-full bg-white/5 hover:bg-white/10 text-muted-foreground transition-colors"
-                      title="Switch to text"
-                    >
-                      <Keyboard className="w-5 h-5" />
-                    </button>
-                  </div>
-                  <span className="text-xs text-muted-foreground">
-                    {isRecording ? "Tap to stop recording" : isBusy ? "Processing..." : "Tap to talk to Saphira"}
-                  </span>
+
+                  {!isAgoraConnected && !isAgoraConnecting && (
+                    <p className="mt-6 text-sm text-muted-foreground text-center max-w-sm">
+                      Start a voice conversation with Saphira. She'll listen and respond naturally.
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <form onSubmit={handleSend} className="relative flex items-center">
-                  <Input
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    placeholder="Type your message to Saphira..."
-                    className="pr-12 h-14 rounded-full bg-white/5 border-white/10"
-                    disabled={isStreaming}
-                  />
-                  <Button
-                    type="submit"
-                    size="icon"
-                    disabled={!input.trim() || isStreaming}
-                    className="absolute right-1.5 w-11 h-11 rounded-full shadow-none"
-                  >
-                    <Send className="w-5 h-5" />
-                  </Button>
-                </form>
-              )}
-            </div>
+
+                {voiceTranscript.length > 0 && (
+                  <div className="border-t border-white/5 bg-background/50 backdrop-blur-xl max-h-48 overflow-y-auto p-4 space-y-3">
+                    {voiceTranscript.map((msg, i) => (
+                      <div key={i} className={cn("text-sm", msg.role === "assistant" ? "text-primary/80" : "text-foreground/70")}>
+                        <span className="font-medium">{msg.role === "assistant" ? "Saphira" : "You"}:</span>{" "}
+                        {msg.content}
+                      </div>
+                    ))}
+                    <div ref={endOfMessagesRef} />
+                  </div>
+                )}
+
+                <div className="p-4 bg-background/80 backdrop-blur-xl border-t border-white/5">
+                  <div className="flex items-center justify-center gap-4">
+                    {isAgoraConnected ? (
+                      <>
+                        <button
+                          onClick={agora.toggleMute}
+                          className={cn(
+                            "w-12 h-12 rounded-full flex items-center justify-center transition-all",
+                            agora.isMuted
+                              ? "bg-red-500/20 text-red-400 border border-red-500/30"
+                              : "bg-white/5 text-white/70 border border-white/10 hover:bg-white/10"
+                          )}
+                          title={agora.isMuted ? "Unmute" : "Mute"}
+                        >
+                          {agora.isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                        </button>
+
+                        <button
+                          onClick={handleEndVoiceSession}
+                          disabled={stopAgentMutation.isPending}
+                          className="w-14 h-14 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition-all shadow-lg shadow-red-500/30"
+                          title="End Session"
+                        >
+                          {stopAgentMutation.isPending ? (
+                            <Loader2 className="w-6 h-6 animate-spin" />
+                          ) : (
+                            <PhoneOff className="w-6 h-6" />
+                          )}
+                        </button>
+
+                        <button
+                          onClick={() => setIsVoiceMode(false)}
+                          className="w-12 h-12 rounded-full bg-white/5 text-white/70 border border-white/10 hover:bg-white/10 flex items-center justify-center transition-all"
+                          title="Switch to text"
+                        >
+                          <Keyboard className="w-5 h-5" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          onClick={() => activeId && handleStartVoiceSession(activeId)}
+                          disabled={isAgoraConnecting || createMutation.isPending}
+                          className="rounded-full px-8"
+                          size="lg"
+                        >
+                          {isAgoraConnecting ? (
+                            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                          ) : (
+                            <Phone className="w-5 h-5 mr-2" />
+                          )}
+                          Start Voice Session
+                        </Button>
+                        <button
+                          onClick={() => setIsVoiceMode(false)}
+                          className="p-3 rounded-full bg-white/5 hover:bg-white/10 text-muted-foreground transition-colors"
+                          title="Switch to text"
+                        >
+                          <Keyboard className="w-5 h-5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex-1 overflow-y-auto p-6 space-y-6 z-10 relative">
+                  {isLoadingConv ? (
+                    <div className="flex justify-center py-10"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+                  ) : (
+                    messages.filter(m => !m.content.startsWith('[System Note')).map((msg, i) => (
+                      <AnimatedSection key={i} className={cn("flex", msg.role === 'user' ? "justify-end" : "justify-start")}>
+                        <div className={cn(
+                          "max-w-[80%] rounded-2xl p-4 shadow-md",
+                          msg.role === 'user'
+                            ? "bg-primary text-primary-foreground rounded-br-sm"
+                            : "glass-card rounded-bl-sm prose prose-invert prose-p:leading-relaxed prose-pre:bg-black/50 max-w-2xl"
+                        )}>
+                          {msg.role === 'assistant' ? (
+                            <ReactMarkdown>{msg.content || '...'}</ReactMarkdown>
+                          ) : (
+                            <p>{msg.content}</p>
+                          )}
+                        </div>
+                      </AnimatedSection>
+                    ))
+                  )}
+                  <div ref={endOfMessagesRef} />
+                </div>
+
+                <div className="p-4 bg-background/80 backdrop-blur-xl border-t border-white/5 z-10">
+                  <form onSubmit={handleSend} className="relative flex items-center">
+                    <Input
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      placeholder="Type your message to Saphira..."
+                      className="pr-12 h-14 rounded-full bg-white/5 border-white/10"
+                      disabled={isStreaming}
+                    />
+                    <Button
+                      type="submit"
+                      size="icon"
+                      disabled={!input.trim() || isStreaming}
+                      className="absolute right-1.5 w-11 h-11 rounded-full shadow-none"
+                    >
+                      <Send className="w-5 h-5" />
+                    </Button>
+                  </form>
+                </div>
+              </>
+            )}
           </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-center p-8 z-10">
-            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary to-fuchsia-600 flex items-center justify-center mb-8 shadow-2xl shadow-primary/30 relative">
-              <Mic className="w-12 h-12 text-white" />
-              <div className="absolute inset-0 rounded-full bg-primary/20 animate-ping" />
-            </div>
-            <h2 className="text-3xl font-display font-bold mb-4">Talk to Saphira</h2>
+            <SaphiraOrb volume={0} isSpeaking={false} isConnected={false} />
+
+            <h2 className="text-3xl font-display font-bold mt-8 mb-4">Talk to Saphira</h2>
             <p className="text-muted-foreground max-w-md mb-8">
               Select a coaching mode, start a session, and speak directly to Saphira. She'll listen, respond with her voice, and help you level up your dating energy.
             </p>
@@ -338,10 +482,23 @@ export default function Coach() {
               ))}
             </div>
 
-            <Button size="lg" onClick={handleNewChat} disabled={createMutation.isPending} className="rounded-full px-8">
-              {createMutation.isPending ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Mic className="w-5 h-5 mr-2" />}
-              Start {activeMode.label} Session
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button size="lg" onClick={handleNewChat} disabled={createMutation.isPending} className="rounded-full px-8">
+                {createMutation.isPending ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Mic className="w-5 h-5 mr-2" />}
+                Start {activeMode.label} Session
+              </Button>
+              <button
+                onClick={() => setIsVoiceMode(!isVoiceMode)}
+                className={cn(
+                  "px-4 py-2 rounded-full border text-sm font-medium transition-all",
+                  !isVoiceMode
+                    ? "border-primary/30 bg-primary/10 text-primary"
+                    : "border-white/10 text-foreground/60 hover:bg-white/5"
+                )}
+              >
+                {isVoiceMode ? "Text Mode" : "Voice Mode"}
+              </button>
+            </div>
           </div>
         )}
       </Card>

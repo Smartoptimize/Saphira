@@ -14,7 +14,7 @@ pnpm workspace monorepo using TypeScript. Saphira is a voice-first flirting and 
 - **API framework**: Express 5
 - **Database**: PostgreSQL + Drizzle ORM
 - **Auth**: Replit Auth (OpenID Connect with PKCE)
-- **Voice/AI**: OpenAI via Replit AI Integrations proxy (gpt-audio speech-to-speech, gpt-4o-mini text, SSE streaming)
+- **Voice/AI**: OpenAI via Replit AI Integrations proxy (gpt-audio speech-to-speech, gpt-4o-mini text, SSE streaming), Agora Conversational AI Engine (real-time voice)
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle for API), Vite (frontend)
@@ -55,7 +55,8 @@ artifacts-monorepo/
 
 ## Voice Architecture
 
-- **Coach page**: Voice-first with large mic button, audio recording via `useVoiceRecorder`, PCM16 playback via AudioWorklet (`audio-playback-processor`), live transcript display, text fallback toggle
+- **Coach page (Agora)**: Real-time voice conversation via Agora Conversational AI Engine. User speaks naturally, Agora handles turn-taking. Animated orb visual reacts to agent volume. Text fallback toggle. Session transcript persisted on end. Backend generates server-side channel names tied to conversation ownership.
+- **Coach page (legacy)**: Voice-first with large mic button, audio recording via `useVoiceRecorder`, PCM16 playback via AudioWorklet (`audio-playback-processor`), live transcript display
 - **Dashboard**: Auto-play TTS greeting on load via `useTTS` hook
 - **Assessment**: Archetype result read aloud via TTS
 - **Challenges**: Congratulatory voice line on challenge completion
@@ -89,6 +90,7 @@ artifacts-monorepo/
 - Feature Interest: POST /feature-interest
 - OpenAI Chat: GET/POST /openai/conversations, GET/DELETE /openai/conversations/:id, GET/POST /openai/conversations/:id/messages
 - Voice: POST /openai/conversations/:id/voice-messages, POST /openai/tts
+- Agora: POST /agora/token, POST /agora/agent/start, POST /agora/agent/stop
 - Admin: GET /admin/stats, CRUD /admin/challenges, CRUD /admin/events, GET /admin/users
 
 ## Design
@@ -110,3 +112,8 @@ artifacts-monorepo/
 - Audio worklet processor name: `audio-playback-processor` (NOT `audio-playback-worklet`)
 - AudioContext sample rate: 24000 for PCM16 from gpt-audio
 - `decodePCM16ToFloat32()` expects base64 string input, not Uint8Array
+- Agora secrets: AGORA_APP_ID, AGORA_APP_CERTIFICATE, AGORA_API_KEY, AGORA_API_SECRET
+- Agora token package (`agora-token`) is CommonJS — must use `import agoraToken from "agora-token"` with destructuring
+- Agora channel names are server-generated from `conversationId + userId` for access control
+- Frontend uses `agora-rtc-sdk-ng` for RTC channel management
+- `beforeunload` handler sends `navigator.sendBeacon` to stop Agora agent on page close

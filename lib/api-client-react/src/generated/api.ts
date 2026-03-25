@@ -19,6 +19,12 @@ import type {
 import type {
   AdminStats,
   AdminUser,
+  AgoraAgentStartRequest,
+  AgoraAgentStartResponse,
+  AgoraAgentStopRequest,
+  AgoraAgentStopResponse,
+  AgoraTokenRequest,
+  AgoraTokenResponse,
   Archetype,
   ArchetypeAssessmentBody,
   ArchetypeResult,
@@ -2592,6 +2598,264 @@ export const useTextToSpeech = <
   TContext
 > => {
   return useMutation(getTextToSpeechMutationOptions(options));
+};
+
+/**
+ * @summary Generate an Agora RTC token for joining a voice channel
+ */
+export const getGetAgoraTokenUrl = () => {
+  return `/api/agora/token`;
+};
+
+export const getAgoraToken = async (
+  agoraTokenRequest: AgoraTokenRequest,
+  options?: RequestInit,
+): Promise<AgoraTokenResponse> => {
+  return customFetch<AgoraTokenResponse>(getGetAgoraTokenUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(agoraTokenRequest),
+  });
+};
+
+export const getGetAgoraTokenMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof getAgoraToken>>,
+    TError,
+    { data: BodyType<AgoraTokenRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof getAgoraToken>>,
+  TError,
+  { data: BodyType<AgoraTokenRequest> },
+  TContext
+> => {
+  const mutationKey = ["getAgoraToken"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof getAgoraToken>>,
+    { data: BodyType<AgoraTokenRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return getAgoraToken(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GetAgoraTokenMutationResult = NonNullable<
+  Awaited<ReturnType<typeof getAgoraToken>>
+>;
+export type GetAgoraTokenMutationBody = BodyType<AgoraTokenRequest>;
+export type GetAgoraTokenMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Generate an Agora RTC token for joining a voice channel
+ */
+export const useGetAgoraToken = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof getAgoraToken>>,
+    TError,
+    { data: BodyType<AgoraTokenRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof getAgoraToken>>,
+  TError,
+  { data: BodyType<AgoraTokenRequest> },
+  TContext
+> => {
+  return useMutation(getGetAgoraTokenMutationOptions(options));
+};
+
+/**
+ * @summary Start an Agora Conversational AI agent for a coaching session
+ */
+export const getStartAgoraAgentUrl = () => {
+  return `/api/agora/agent/start`;
+};
+
+export const startAgoraAgent = async (
+  agoraAgentStartRequest: AgoraAgentStartRequest,
+  options?: RequestInit,
+): Promise<AgoraAgentStartResponse> => {
+  return customFetch<AgoraAgentStartResponse>(getStartAgoraAgentUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(agoraAgentStartRequest),
+  });
+};
+
+export const getStartAgoraAgentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startAgoraAgent>>,
+    TError,
+    { data: BodyType<AgoraAgentStartRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startAgoraAgent>>,
+  TError,
+  { data: BodyType<AgoraAgentStartRequest> },
+  TContext
+> => {
+  const mutationKey = ["startAgoraAgent"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startAgoraAgent>>,
+    { data: BodyType<AgoraAgentStartRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return startAgoraAgent(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartAgoraAgentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startAgoraAgent>>
+>;
+export type StartAgoraAgentMutationBody = BodyType<AgoraAgentStartRequest>;
+export type StartAgoraAgentMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Start an Agora Conversational AI agent for a coaching session
+ */
+export const useStartAgoraAgent = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startAgoraAgent>>,
+    TError,
+    { data: BodyType<AgoraAgentStartRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof startAgoraAgent>>,
+  TError,
+  { data: BodyType<AgoraAgentStartRequest> },
+  TContext
+> => {
+  return useMutation(getStartAgoraAgentMutationOptions(options));
+};
+
+/**
+ * @summary Stop an Agora Conversational AI agent and persist the transcript
+ */
+export const getStopAgoraAgentUrl = () => {
+  return `/api/agora/agent/stop`;
+};
+
+export const stopAgoraAgent = async (
+  agoraAgentStopRequest: AgoraAgentStopRequest,
+  options?: RequestInit,
+): Promise<AgoraAgentStopResponse> => {
+  return customFetch<AgoraAgentStopResponse>(getStopAgoraAgentUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(agoraAgentStopRequest),
+  });
+};
+
+export const getStopAgoraAgentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof stopAgoraAgent>>,
+    TError,
+    { data: BodyType<AgoraAgentStopRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof stopAgoraAgent>>,
+  TError,
+  { data: BodyType<AgoraAgentStopRequest> },
+  TContext
+> => {
+  const mutationKey = ["stopAgoraAgent"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof stopAgoraAgent>>,
+    { data: BodyType<AgoraAgentStopRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return stopAgoraAgent(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StopAgoraAgentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof stopAgoraAgent>>
+>;
+export type StopAgoraAgentMutationBody = BodyType<AgoraAgentStopRequest>;
+export type StopAgoraAgentMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Stop an Agora Conversational AI agent and persist the transcript
+ */
+export const useStopAgoraAgent = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof stopAgoraAgent>>,
+    TError,
+    { data: BodyType<AgoraAgentStopRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof stopAgoraAgent>>,
+  TError,
+  { data: BodyType<AgoraAgentStopRequest> },
+  TContext
+> => {
+  return useMutation(getStopAgoraAgentMutationOptions(options));
 };
 
 /**
