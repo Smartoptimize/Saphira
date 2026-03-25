@@ -193,11 +193,11 @@ export default function Coach() {
     try {
       const tokenRes = await getTokenMutation.mutateAsync({ data: { conversationId, uid } });
 
-      await agora.join(tokenRes.appId, tokenRes.channelName, tokenRes.token, uid);
-
       const agentRes = await startAgentMutation.mutateAsync({
         data: { conversationId },
       });
+
+      await agora.join(tokenRes.appId, tokenRes.channelName, tokenRes.token, uid);
 
       activeSessionRef.current = { conversationId, agentId: agentRes.agentId };
       setVoiceTranscript([{ role: "assistant", content: agentRes.greeting }]);
