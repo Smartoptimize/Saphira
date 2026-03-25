@@ -8,7 +8,7 @@ import {
   useStopAgoraAgent,
 } from "@workspace/api-client-react";
 import { useChatStream } from "@/hooks/use-chat-stream";
-import { useAgora } from "@/hooks/use-agora";
+import { useAgora, type TranscriptMessage } from "@/hooks/use-agora";
 import { Card, Button, Input, AnimatedSection } from "@/components/ui";
 import { Sparkles, MessageSquare, Send, Plus, Loader2, Mic, MicOff, Volume2, Keyboard, Phone, PhoneOff } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -110,6 +110,8 @@ export default function Coach() {
   const [agentVolume, setAgentVolume] = useState(0);
   const [agentSpeaking, setAgentSpeaking] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState<Array<{ role: string; content: string }>>([]);
+  const voiceTranscriptRef = useRef(voiceTranscript);
+  voiceTranscriptRef.current = voiceTranscript;
 
   const activeSessionRef = useRef<{ conversationId: number; agentId: string } | null>(null);
 
@@ -117,9 +119,32 @@ export default function Coach() {
   const { messages, setMessages, sendMessage, isStreaming } = useChatStream(activeId);
   const endOfMessagesRef = useRef<HTMLDivElement>(null);
 
+  const handleTranscriptUpdate = useCallback((msg: TranscriptMessage) => {
+    setVoiceTranscript(prev => {
+      if (!msg.isFinal) {
+        const lastIdx = prev.length - 1;
+        if (lastIdx >= 0 && prev[lastIdx].role === msg.role) {
+          const updated = [...prev];
+          updated[lastIdx] = { role: msg.role, content: msg.content };
+          return updated;
+        }
+        return [...prev, { role: msg.role, content: msg.content }];
+      }
+
+      const lastIdx = prev.length - 1;
+      if (lastIdx >= 0 && prev[lastIdx].role === msg.role) {
+        const updated = [...prev];
+        updated[lastIdx] = { role: msg.role, content: msg.content };
+        return updated;
+      }
+      return [...prev, { role: msg.role, content: msg.content }];
+    });
+  }, []);
+
   const agora = useAgora({
     onAgentVolumeChange: setAgentVolume,
     onAgentSpeakingChange: setAgentSpeaking,
+    onTranscriptUpdate: handleTranscriptUpdate,
   });
 
   useEffect(() => {
@@ -139,7 +164,7 @@ export default function Coach() {
         navigator.sendBeacon(
           "/api/agora/agent/stop",
           new Blob(
-            [JSON.stringify({ conversationId: session.conversationId, messages: voiceTranscript })],
+            [JSON.stringify({ conversationId: session.conversationId, messages: voiceTranscriptRef.current })],
             { type: "application/json" }
           )
         );
@@ -154,13 +179,13 @@ export default function Coach() {
         navigator.sendBeacon(
           "/api/agora/agent/stop",
           new Blob(
-            [JSON.stringify({ conversationId: session.conversationId, messages: voiceTranscript })],
+            [JSON.stringify({ conversationId: session.conversationId, messages: voiceTranscriptRef.current })],
             { type: "application/json" }
           )
         );
       }
     };
-  }, [voiceTranscript]);
+  }, []);
 
   const handleStartVoiceSession = useCallback(async (conversationId: number) => {
     const uid = Math.floor(Math.random() * 100000) + 1;
@@ -190,7 +215,7 @@ export default function Coach() {
       await stopAgentMutation.mutateAsync({
         data: {
           conversationId: session.conversationId,
-          messages: voiceTranscript,
+          messages: voiceTranscriptRef.current,
         },
       });
     } catch (err) {
@@ -200,8 +225,9 @@ export default function Coach() {
     await agora.leave();
     activeSessionRef.current = null;
     setVoiceTranscript([]);
+    setIsVoiceMode(true);
     refetchConversations();
-  }, [voiceTranscript, agora, stopAgentMutation, refetchConversations]);
+  }, [agora, stopAgentMutation, refetchConversations]);
 
   const handleNewChat = () => {
     createMutation.mutate({ data: { title: `${activeMode.label} Session`, mode: activeMode.value as "prep" | "roleplay" | "reflect" | "date_idea" | "text_help" } }, {
@@ -433,6 +459,36 @@ export default function Coach() {
                   )}
                   <div ref={endOfMessagesRef} />
                 </div>
+
+                {isAgoraConnected && (
+                  <div className="px-4 py-3 bg-primary/10 border-t border-primary/20 z-10 flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-sm text-primary">
+                      <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                      Voice session active
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setIsVoiceMode(true)}
+                        className="px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 text-white/70 border border-white/10 hover:bg-white/10 transition-all flex items-center gap-1.5"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                        Back to Voice
+                      </button>
+                      <button
+                        onClick={handleEndVoiceSession}
+                        disabled={stopAgentMutation.isPending}
+                        className="px-3 py-1.5 rounded-full text-xs font-medium bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30 transition-all flex items-center gap-1.5"
+                      >
+                        {stopAgentMutation.isPending ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <PhoneOff className="w-3.5 h-3.5" />
+                        )}
+                        End Session
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="p-4 bg-background/80 backdrop-blur-xl border-t border-white/5 z-10">
                   <form onSubmit={handleSend} className="relative flex items-center">

@@ -7,9 +7,16 @@ import AgoraRTC, {
 
 export type AgoraState = "idle" | "connecting" | "connected" | "error";
 
+export interface TranscriptMessage {
+  role: "user" | "assistant";
+  content: string;
+  isFinal: boolean;
+}
+
 interface UseAgoraOptions {
   onAgentSpeakingChange?: (isSpeaking: boolean) => void;
   onAgentVolumeChange?: (volume: number) => void;
+  onTranscriptUpdate?: (msg: TranscriptMessage) => void;
 }
 
 export function useAgora(options: UseAgoraOptions = {}) {
@@ -21,6 +28,8 @@ export function useAgora(options: UseAgoraOptions = {}) {
   const localTrackRef = useRef<IMicrophoneAudioTrack | null>(null);
   const remoteTrackRef = useRef<IRemoteAudioTrack | null>(null);
   const volumeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
 
   const join = useCallback(async (appId: string, channelName: string, token: string, uid: number) => {
     try {
@@ -44,7 +53,30 @@ export function useAgora(options: UseAgoraOptions = {}) {
       client.on("user-unpublished", (user, mediaType) => {
         if (mediaType === "audio") {
           remoteTrackRef.current = null;
-          options.onAgentSpeakingChange?.(false);
+          optionsRef.current.onAgentSpeakingChange?.(false);
+        }
+      });
+
+      client.on("stream-message", (_uid: number, data: Uint8Array) => {
+        try {
+          const text = new TextDecoder().decode(data);
+          const parsed = JSON.parse(text);
+
+          if (parsed.type === "transcribe" || parsed.type === "user_transcription") {
+            optionsRef.current.onTranscriptUpdate?.({
+              role: "user",
+              content: parsed.text || parsed.content || "",
+              isFinal: parsed.is_final !== false && parsed.final !== false,
+            });
+          } else if (parsed.type === "assistant_response" || parsed.type === "assistant_transcription") {
+            optionsRef.current.onTranscriptUpdate?.({
+              role: "assistant",
+              content: parsed.text || parsed.content || "",
+              isFinal: parsed.is_final !== false && parsed.final !== false,
+            });
+          }
+        } catch {
+          // not JSON or unrecognized format
         }
       });
 
@@ -59,11 +91,11 @@ export function useAgora(options: UseAgoraOptions = {}) {
       volumeIntervalRef.current = setInterval(() => {
         if (remoteTrackRef.current) {
           const vol = remoteTrackRef.current.getVolumeLevel();
-          options.onAgentVolumeChange?.(vol);
-          options.onAgentSpeakingChange?.(vol > 0.05);
+          optionsRef.current.onAgentVolumeChange?.(vol);
+          optionsRef.current.onAgentSpeakingChange?.(vol > 0.05);
         } else {
-          options.onAgentVolumeChange?.(0);
-          options.onAgentSpeakingChange?.(false);
+          optionsRef.current.onAgentVolumeChange?.(0);
+          optionsRef.current.onAgentSpeakingChange?.(false);
         }
       }, 100);
 
@@ -74,7 +106,7 @@ export function useAgora(options: UseAgoraOptions = {}) {
       setState("error");
       console.error("Agora join error:", err);
     }
-  }, [options]);
+  }, []);
 
   const leave = useCallback(async () => {
     if (volumeIntervalRef.current) {
