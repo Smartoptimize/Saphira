@@ -106,8 +106,22 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
 
   const existingSession = activeAgents.get(conversationId);
   if (existingSession) {
-    res.status(409).json({ error: "An agent session is already active for this conversation" });
-    return;
+    try {
+      const credentials = Buffer.from(`${AGORA_API_KEY}:${AGORA_API_SECRET}`).toString("base64");
+      await fetch(
+        `https://api.agora.io/api/conversational-ai-agent/v2/projects/${AGORA_APP_ID}/agents/${existingSession.agentId}/leave`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Basic ${credentials}`,
+          },
+        }
+      );
+    } catch (err) {
+      console.error("Failed to clean up stale agent:", err);
+    }
+    activeAgents.delete(conversationId);
   }
 
   const channelName = generateChannelName(conversationId, req.user!.id);
