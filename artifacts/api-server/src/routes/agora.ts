@@ -204,12 +204,17 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
     if (!agoraRes.ok) {
       const errorBody = await agoraRes.text();
       console.error("Agora agent start failed:", agoraRes.status, errorBody);
-      res.status(502).json({ error: "Failed to start voice agent", details: errorBody });
+      res.status(502).json({ error: "Failed to start voice agent" });
       return;
     }
 
     const data = await agoraRes.json() as { agent_id?: string };
-    const agentId = data.agent_id || "";
+    const agentId = data.agent_id;
+    if (!agentId) {
+      console.error("Agora agent start returned no agent_id:", data);
+      res.status(502).json({ error: "Voice agent started but returned no session ID" });
+      return;
+    }
 
     activeAgents.set(conversationId, {
       agentId,
