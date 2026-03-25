@@ -197,15 +197,27 @@ export default function Coach() {
         data: { conversationId },
       });
 
-      await agora.join(tokenRes.appId, tokenRes.channelName, tokenRes.token, uid);
-
       activeSessionRef.current = { conversationId, agentId: agentRes.agentId };
       setVoiceTranscript([{ role: "assistant", content: agentRes.greeting }]);
+
+      try {
+        await agora.join(tokenRes.appId, tokenRes.channelName, tokenRes.token, uid);
+      } catch (joinErr) {
+        console.error("RTC join failed, cleaning up agent:", joinErr);
+        try {
+          await stopAgentMutation.mutateAsync({
+            data: { conversationId, messages: [] },
+          });
+        } catch {}
+        activeSessionRef.current = null;
+        setVoiceTranscript([]);
+        throw joinErr;
+      }
     } catch (err) {
       console.error("Failed to start voice session:", err);
       await agora.leave();
     }
-  }, [agora, getTokenMutation, startAgentMutation]);
+  }, [agora, getTokenMutation, startAgentMutation, stopAgentMutation]);
 
   const handleEndVoiceSession = useCallback(async () => {
     const session = activeSessionRef.current;
