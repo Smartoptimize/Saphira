@@ -29,7 +29,15 @@ function requireAuth(req: Express.Request, res: import("express").Response): boo
   return true;
 }
 
-function validateAgoraConfig(res: import("express").Response): boolean {
+function validateAgoraTokenConfig(res: import("express").Response): boolean {
+  if (!AGORA_APP_ID || !AGORA_APP_CERTIFICATE) {
+    res.status(500).json({ error: "Agora credentials not configured" });
+    return false;
+  }
+  return true;
+}
+
+function validateAgoraAgentConfig(res: import("express").Response): boolean {
   if (!AGORA_APP_ID || !AGORA_APP_CERTIFICATE || !AGORA_API_KEY || !AGORA_API_SECRET) {
     res.status(500).json({ error: "Agora credentials not configured" });
     return false;
@@ -48,7 +56,7 @@ function generateChannelName(conversationId: number, userId: string): string {
 
 router.post("/agora/token", async (req, res): Promise<void> => {
   if (!requireAuth(req, res)) return;
-  if (!validateAgoraConfig(res)) return;
+  if (!validateAgoraTokenConfig(res)) return;
 
   const { conversationId, uid } = req.body;
   if (!conversationId || uid === undefined) {
@@ -85,7 +93,7 @@ router.post("/agora/token", async (req, res): Promise<void> => {
 
 router.post("/agora/agent/start", async (req, res): Promise<void> => {
   if (!requireAuth(req, res)) return;
-  if (!validateAgoraConfig(res)) return;
+  if (!validateAgoraAgentConfig(res)) return;
 
   const { conversationId } = req.body;
   if (!conversationId) {
