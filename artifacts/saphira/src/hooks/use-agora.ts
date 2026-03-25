@@ -105,6 +105,7 @@ export function useAgora(options: UseAgoraOptions = {}) {
       setError(message);
       setState("error");
       console.error("Agora join error:", err);
+      throw err;
     }
   }, []);
 
