@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { randomBytes } from "crypto";
 import { eq } from "drizzle-orm";
 import { db, usersTable, archetypesTable, conversationsTable, messagesTable } from "@workspace/db";
 import agoraToken from "agora-token";
@@ -13,6 +14,9 @@ const AGORA_API_KEY = process.env.AGORA_API_KEY || "";
 const AGORA_API_SECRET = process.env.AGORA_API_SECRET || "";
 const OPENAI_BASE_URL = process.env.AI_INTEGRATIONS_OPENAI_BASE_URL || "";
 const OPENAI_API_KEY = process.env.AI_INTEGRATIONS_OPENAI_API_KEY || "";
+const PUBLIC_DOMAIN = process.env.REPLIT_DEV_DOMAIN || "";
+
+const LLM_PROXY_SECRET = randomBytes(32).toString("hex");
 
 interface ActiveSession {
   agentId: string;
@@ -46,6 +50,10 @@ function validateAgoraAgentConfig(res: import("express").Response): boolean {
     res.status(500).json({ error: "LLM credentials not configured" });
     return false;
   }
+  if (!PUBLIC_DOMAIN) {
+    res.status(500).json({ error: "Public domain not configured" });
+    return false;
+  }
   return true;
 }
 
@@ -53,6 +61,76 @@ function generateChannelName(conversationId: number, userId: string): string {
   const hash = Buffer.from(`${userId}-${conversationId}`).toString("base64url").slice(0, 12);
   return `saphira-${conversationId}-${hash}`;
 }
+
+function getAgoraCredentials(): string {
+  return Buffer.from(`${AGORA_API_KEY}:${AGORA_API_SECRET}`).toString("base64");
+}
+
+async function stopAgoraAgent(agentId: string): Promise<void> {
+  const credentials = getAgoraCredentials();
+  await fetch(
+    `https://api.agora.io/api/conversational-ai-agent/v2/projects/${AGORA_APP_ID}/agents/${agentId}/leave`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Basic ${credentials}`,
+      },
+    }
+  );
+}
+
+router.post("/agora/llm-proxy/chat/completions", async (req, res): Promise<void> => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || authHeader !== `Bearer ${LLM_PROXY_SECRET}`) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  try {
+    const upstreamUrl = OPENAI_BASE_URL.replace(/\/$/, "") + "/chat/completions";
+    const upstreamRes = await fetch(upstreamUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${OPENAI_API_KEY}`,
+      },
+      body: JSON.stringify(req.body),
+    });
+
+    res.status(upstreamRes.status);
+    for (const [key, value] of upstreamRes.headers.entries()) {
+      if (key.toLowerCase() !== "transfer-encoding" && key.toLowerCase() !== "content-encoding") {
+        res.setHeader(key, value);
+      }
+    }
+
+    if (req.body.stream) {
+      const reader = upstreamRes.body?.getReader();
+      if (reader) {
+        const pump = async (): Promise<void> => {
+          const { done, value } = await reader.read();
+          if (done) {
+            res.end();
+            return;
+          }
+          res.write(value);
+          return pump();
+        };
+        await pump();
+      } else {
+        const text = await upstreamRes.text();
+        res.send(text);
+      }
+    } else {
+      const text = await upstreamRes.text();
+      res.send(text);
+    }
+  } catch (error) {
+    console.error("LLM proxy error:", error);
+    res.status(502).json({ error: "LLM proxy request failed" });
+  }
+});
 
 router.post("/agora/token", async (req, res): Promise<void> => {
   if (!requireAuth(req, res)) return;
@@ -115,17 +193,7 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
   const existingSession = activeAgents.get(conversationId);
   if (existingSession) {
     try {
-      const credentials = Buffer.from(`${AGORA_API_KEY}:${AGORA_API_SECRET}`).toString("base64");
-      await fetch(
-        `https://api.agora.io/api/conversational-ai-agent/v2/projects/${AGORA_APP_ID}/agents/${existingSession.agentId}/leave`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Basic ${credentials}`,
-          },
-        }
-      );
+      await stopAgoraAgent(existingSession.agentId);
     } catch (err) {
       console.error("Failed to clean up stale agent:", err);
     }
@@ -157,6 +225,7 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
   const greeting = greetingMap[mode] || "Hey there! I'm Saphira, your dating energy coach. What would you like to work on today?";
 
   const privilegeExpireTime = Math.floor(Date.now() / 1000) + 3600;
+  const uniqueSuffix = Date.now().toString(36);
 
   try {
     const agentToken = RtcTokenBuilder.buildTokenWithUid(
@@ -169,8 +238,10 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
       privilegeExpireTime
     );
 
+    const llmProxyUrl = `https://${PUBLIC_DOMAIN}/api/agora/llm-proxy/chat/completions`;
+
     const agentConfig = {
-      name: `saphira-${conversationId}`,
+      name: `saphira-${conversationId}-${uniqueSuffix}`,
       properties: {
         channel: channelName,
         token: agentToken,
@@ -181,8 +252,8 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
           enable_aivad: true,
         },
         llm: {
-          url: OPENAI_BASE_URL.replace(/\/$/, "") + "/chat/completions",
-          api_key: OPENAI_API_KEY,
+          url: llmProxyUrl,
+          api_key: LLM_PROXY_SECRET,
           model: "gpt-4o-mini",
           max_tokens: 1024,
           system_messages: [
@@ -210,8 +281,8 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
       },
     };
 
-    const credentials = Buffer.from(`${AGORA_API_KEY}:${AGORA_API_SECRET}`).toString("base64");
-    const agoraRes = await fetch(
+    const credentials = getAgoraCredentials();
+    let agoraRes = await fetch(
       `https://api.agora.io/api/conversational-ai-agent/v2/projects/${AGORA_APP_ID}/join`,
       {
         method: "POST",
@@ -222,6 +293,30 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
         body: JSON.stringify(agentConfig),
       }
     );
+
+    if (agoraRes.status === 409) {
+      const conflictData = await agoraRes.json() as { agent_id?: string };
+      if (conflictData.agent_id) {
+        console.log("Cleaning up conflicting Agora agent:", conflictData.agent_id);
+        try {
+          await stopAgoraAgent(conflictData.agent_id);
+        } catch {}
+        await new Promise(r => setTimeout(r, 1000));
+
+        agentConfig.name = `saphira-${conversationId}-${Date.now().toString(36)}`;
+        agoraRes = await fetch(
+          `https://api.agora.io/api/conversational-ai-agent/v2/projects/${AGORA_APP_ID}/join`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Basic ${credentials}`,
+            },
+            body: JSON.stringify(agentConfig),
+          }
+        );
+      }
+    }
 
     if (!agoraRes.ok) {
       const errorBody = await agoraRes.text();
@@ -276,17 +371,7 @@ router.post("/agora/agent/stop", async (req, res): Promise<void> => {
 
   if (session && session.userId === req.user!.id) {
     try {
-      const credentials = Buffer.from(`${AGORA_API_KEY}:${AGORA_API_SECRET}`).toString("base64");
-      await fetch(
-        `https://api.agora.io/api/conversational-ai-agent/v2/projects/${AGORA_APP_ID}/agents/${session.agentId}/leave`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Basic ${credentials}`,
-          },
-        }
-      );
+      await stopAgoraAgent(session.agentId);
     } catch (err) {
       console.error("Failed to stop Agora agent:", err);
     }
