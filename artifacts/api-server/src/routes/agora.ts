@@ -253,6 +253,10 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
         advanced_features: {
           enable_aivad: true,
         },
+        asr: {
+          language: "en-US",
+          vendor: "ares",
+        },
         llm: {
           url: llmProxyUrl,
           api_key: LLM_PROXY_SECRET,
@@ -265,6 +269,11 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
             },
           ],
           greeting_message: greeting,
+          failure_message: "Hmm, I didn't quite catch that. Could you say it again?",
+          max_history: 10,
+          params: {
+            model: "gpt-4o-mini",
+          },
         },
         tts: {
           vendor: "elevenlabs",
@@ -274,9 +283,8 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
             model_id: "eleven_turbo_v2",
           },
         },
-        vad: {
+        turn_detection: {
           silence_duration_ms: 600,
-          speech_duration_ms: 10000,
         },
       },
     };
