@@ -81,14 +81,19 @@ async function stopAgoraAgent(agentId: string): Promise<void> {
 }
 
 router.post("/agora/llm-proxy/chat/completions", async (req, res): Promise<void> => {
+  console.log("[LLM Proxy] Received request, stream:", req.body?.stream, "messages count:", req.body?.messages?.length);
   const authHeader = req.headers.authorization;
   if (!authHeader || authHeader !== `Bearer ${LLM_PROXY_SECRET}`) {
+    console.log("[LLM Proxy] Auth failed. Expected secret length:", LLM_PROXY_SECRET.length, "Got header:", authHeader?.substring(0, 15));
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
 
+  console.log("[LLM Proxy] Auth OK, forwarding to upstream...");
+
   try {
     const upstreamUrl = OPENAI_BASE_URL.replace(/\/$/, "") + "/chat/completions";
+    console.log("[LLM Proxy] Upstream URL:", upstreamUrl);
     const upstreamRes = await fetch(upstreamUrl, {
       method: "POST",
       headers: {
@@ -98,6 +103,7 @@ router.post("/agora/llm-proxy/chat/completions", async (req, res): Promise<void>
       body: JSON.stringify(req.body),
     });
 
+    console.log("[LLM Proxy] Upstream response status:", upstreamRes.status);
     res.status(upstreamRes.status);
     for (const [key, value] of upstreamRes.headers.entries()) {
       if (key.toLowerCase() !== "transfer-encoding" && key.toLowerCase() !== "content-encoding") {
@@ -240,7 +246,9 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
 
     const llmProxyUrl = `https://${PUBLIC_DOMAIN}/api/agora/llm-proxy/chat/completions`;
     const elevenLabsKey = process.env.ELEVENLABS_API_KEY || "";
-    console.log("ElevenLabs key present:", !!elevenLabsKey, "length:", elevenLabsKey.length, "prefix:", elevenLabsKey.substring(0, 5));
+    console.log("[Agent Start] LLM proxy URL:", llmProxyUrl);
+    console.log("[Agent Start] ElevenLabs key present:", !!elevenLabsKey, "length:", elevenLabsKey.length, "prefix:", elevenLabsKey.substring(0, 5));
+    console.log("[Agent Start] LLM proxy secret length:", LLM_PROXY_SECRET.length);
 
     const agentConfig = {
       name: `saphira-${conversationId}-${uniqueSuffix}`,
