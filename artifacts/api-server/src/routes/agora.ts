@@ -14,7 +14,14 @@ const AGORA_API_KEY = process.env.AGORA_API_KEY || "";
 const AGORA_API_SECRET = process.env.AGORA_API_SECRET || "";
 const OPENAI_BASE_URL = process.env.AI_INTEGRATIONS_OPENAI_BASE_URL || "";
 const OPENAI_API_KEY = process.env.AI_INTEGRATIONS_OPENAI_API_KEY || "";
-const PUBLIC_DOMAIN = process.env.REPLIT_DEV_DOMAIN || "";
+function getPublicDomain(): string {
+  if (process.env.REPLIT_DOMAINS) {
+    const domains = process.env.REPLIT_DOMAINS.split(",");
+    return domains[0].trim();
+  }
+  return process.env.REPLIT_DEV_DOMAIN || "";
+}
+const PUBLIC_DOMAIN = getPublicDomain();
 
 const LLM_PROXY_SECRET = randomBytes(32).toString("hex");
 
