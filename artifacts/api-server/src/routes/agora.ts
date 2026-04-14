@@ -265,13 +265,11 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
           greeting_message: greeting,
         },
         tts: {
-          vendor: "microsoft",
+          vendor: "elevenlabs",
           params: {
-            key: process.env.AZURE_TTS_KEY || "",
-            region: process.env.AZURE_TTS_REGION || "eastus",
-            voice_name: "en-US-JennyNeural",
-            rate: 1.0,
-            volume: 80,
+            key: process.env.ELEVENLABS_API_KEY || "",
+            voice_id: "EXAVITQu4vr4xnSDxMaL",
+            model_id: "eleven_turbo_v2",
           },
         },
         vad: {
