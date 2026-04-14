@@ -1,4 +1,4 @@
-import { db, archetypesTable, challengesTable, eventsTable } from "@workspace/db";
+import { db, archetypesTable, challengesTable } from "@workspace/db";
 
 export async function seedDatabase() {
   const existingArchetypes = await db.select().from(archetypesTable);
@@ -114,37 +114,4 @@ export async function seedDatabase() {
     console.log("Seeded challenges");
   }
 
-  const existingEvents = await db.select().from(eventsTable);
-  if (existingEvents.length === 0) {
-    await db.insert(eventsTable).values([
-      {
-        title: "Speed Vibes: Flirting Practice Night",
-        description: "A fun, safe space to practice your flirting skills with other Saphira users. Low pressure, high energy.",
-        city: "New York",
-        date: new Date("2026-04-15T19:00:00Z"),
-        category: "practice",
-        points: 50,
-        active: true,
-      },
-      {
-        title: "Confidence & Cocktails Mixer",
-        description: "An intimate mixer designed to help you practice conversation skills while enjoying great drinks.",
-        city: "Los Angeles",
-        date: new Date("2026-04-20T20:00:00Z"),
-        category: "social",
-        points: 40,
-        active: true,
-      },
-      {
-        title: "The Art of Conversation Workshop",
-        description: "A guided workshop on becoming a more engaging conversationalist. Interactive exercises included.",
-        city: "Chicago",
-        date: new Date("2026-04-25T18:30:00Z"),
-        category: "workshop",
-        points: 60,
-        active: true,
-      },
-    ]);
-    console.log("Seeded events");
-  }
 }

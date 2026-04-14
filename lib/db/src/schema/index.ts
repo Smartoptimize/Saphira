@@ -3,7 +3,7 @@ export * from "./users";
 export * from "./archetypes";
 export * from "./challenges";
 export * from "./userChallenges";
-export * from "./events";
+
 export * from "./userProgress";
 export * from "./featureInterest";
 export * from "./adminLogs";

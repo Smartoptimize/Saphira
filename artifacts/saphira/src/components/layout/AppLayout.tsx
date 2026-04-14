@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { 
-  Sparkles, Compass, Target, CalendarHeart, 
+  Sparkles, Compass, Target, 
   Crown, Users, MapPin, Trophy, Store, 
   HeartHandshake, Settings, Menu, X, LogOut
 } from "lucide-react";
@@ -14,7 +14,7 @@ const NAV_ITEMS = [
   { name: "Dashboard", href: "/dashboard", icon: Compass },
   { name: "Saphira Coach", href: "/coach", icon: Sparkles },
   { name: "Challenges", href: "/challenges", icon: Target },
-  { name: "Events", href: "/events", icon: CalendarHeart },
+
   { name: "My Archetype", href: "/archetype", icon: Crown },
   { name: "Profile", href: "/profile", icon: Settings },
 ];

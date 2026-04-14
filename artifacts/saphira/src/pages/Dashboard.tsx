@@ -1,15 +1,14 @@
 import React, { useEffect, useRef } from "react";
 import { Link } from "wouter";
-import { useGetCurrentUser, useGetUserProgress, useListChallenges, useListEvents, useGetArchetype } from "@workspace/api-client-react";
+import { useGetCurrentUser, useGetUserProgress, useListChallenges, useGetArchetype } from "@workspace/api-client-react";
 import { Card, Button, Badge, AnimatedSection } from "@/components/ui";
-import { Sparkles, Flame, Target, Trophy, ArrowRight, ShieldAlert, Calendar, MapPin, Mic, Volume2 } from "lucide-react";
+import { Sparkles, Flame, Target, Trophy, ArrowRight, ShieldAlert, Mic, Volume2 } from "lucide-react";
 import { useTTS } from "@/hooks/use-tts";
 
 export default function Dashboard() {
   const { data: user } = useGetCurrentUser();
   const { data: progress } = useGetUserProgress();
   const { data: challenges } = useListChallenges();
-  const { data: events } = useListEvents();
   const { data: archetype } = useGetArchetype(user?.archetypeId ?? 0, {
     query: { queryKey: ["/api/archetypes", user?.archetypeId], enabled: !!user?.archetypeId }
   });
@@ -25,7 +24,7 @@ export default function Dashboard() {
   }, [user?.name]);
 
   const nextChallenge = challenges?.[0];
-  const nextEvent = events?.[0];
+
 
   return (
     <div className="space-y-8 pb-12">
@@ -122,29 +121,6 @@ export default function Dashboard() {
             </Card>
           )}
 
-          {nextEvent && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-display font-bold">Next Event</h2>
-                <Link href="/events" className="text-sm text-primary hover:underline font-medium">View all</Link>
-              </div>
-              <Card glass className="p-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shrink-0">
-                    <Calendar className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-lg font-bold mb-1">{nextEvent.title}</h3>
-                    <div className="flex items-center gap-3 text-sm text-muted-foreground mb-2">
-                      <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {nextEvent.city}</span>
-                      <span>{new Date(nextEvent.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
-                    </div>
-                    <p className="text-sm text-foreground/70">{nextEvent.description}</p>
-                  </div>
-                </div>
-              </Card>
-            </div>
-          )}
         </AnimatedSection>
 
         <AnimatedSection delay={0.5} className="space-y-6">
