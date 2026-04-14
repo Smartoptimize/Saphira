@@ -239,6 +239,8 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
     );
 
     const llmProxyUrl = `https://${PUBLIC_DOMAIN}/api/agora/llm-proxy/chat/completions`;
+    const elevenLabsKey = process.env.ELEVENLABS_API_KEY || "";
+    console.log("ElevenLabs key present:", !!elevenLabsKey, "length:", elevenLabsKey.length, "prefix:", elevenLabsKey.substring(0, 5));
 
     const agentConfig = {
       name: `saphira-${conversationId}-${uniqueSuffix}`,
@@ -267,7 +269,7 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
         tts: {
           vendor: "elevenlabs",
           params: {
-            key: process.env.ELEVENLABS_API_KEY || "",
+            key: elevenLabsKey,
             voice_id: "YphE1UsWvyKynNBCblPM",
             model_id: "eleven_turbo_v2",
           },
@@ -324,6 +326,7 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
     }
 
     const data = await agoraRes.json() as { agent_id?: string };
+    console.log("Agora agent start response:", JSON.stringify(data));
     const agentId = data.agent_id;
     if (!agentId) {
       console.error("Agora agent start returned no agent_id:", data);

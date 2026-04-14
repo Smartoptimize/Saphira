@@ -5,6 +5,8 @@ import AgoraRTC, {
   type IRemoteAudioTrack,
 } from "agora-rtc-sdk-ng";
 
+AgoraRTC.setLogLevel(0);
+
 export type AgoraState = "idle" | "connecting" | "connected" | "error";
 
 export interface TranscriptMessage {
@@ -36,25 +38,50 @@ export function useAgora(options: UseAgoraOptions = {}) {
       setState("connecting");
       setError(null);
 
+      AgoraRTC.setParameter("AUDIO_VOLUME_INDICATION_INTERVAL", 200);
       const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
       clientRef.current = client;
 
       client.on("user-published", async (user, mediaType) => {
-        await client.subscribe(user, mediaType);
-        if (mediaType === "audio") {
-          const remoteAudioTrack = user.audioTrack;
-          if (remoteAudioTrack) {
-            remoteTrackRef.current = remoteAudioTrack;
-            remoteAudioTrack.play();
+        console.log("[Agora] user-published", user.uid, mediaType);
+        try {
+          await client.subscribe(user, mediaType);
+          if (mediaType === "audio") {
+            const remoteAudioTrack = user.audioTrack;
+            if (remoteAudioTrack) {
+              console.log("[Agora] Playing remote audio track from uid:", user.uid);
+              remoteTrackRef.current = remoteAudioTrack;
+              remoteAudioTrack.play();
+            }
           }
+        } catch (subErr) {
+          console.error("[Agora] Subscribe error:", subErr);
         }
       });
 
       client.on("user-unpublished", (user, mediaType) => {
+        console.log("[Agora] user-unpublished", user.uid, mediaType);
         if (mediaType === "audio") {
           remoteTrackRef.current = null;
           optionsRef.current.onAgentSpeakingChange?.(false);
         }
+      });
+
+      client.on("user-joined", (user) => {
+        console.log("[Agora] user-joined", user.uid);
+      });
+
+      client.on("user-left", (user, reason) => {
+        console.log("[Agora] user-left", user.uid, reason);
+        if (remoteTrackRef.current) {
+          remoteTrackRef.current = null;
+          optionsRef.current.onAgentSpeakingChange?.(false);
+          optionsRef.current.onAgentVolumeChange?.(0);
+        }
+      });
+
+      client.on("user-info-updated", (uid, msg) => {
+        console.log("[Agora] user-info-updated", uid, msg);
       });
 
       client.on("stream-message", (_uid: number, data: Uint8Array) => {
@@ -80,13 +107,23 @@ export function useAgora(options: UseAgoraOptions = {}) {
         }
       });
 
+      client.on("exception", (evt) => {
+        console.warn("[Agora] exception event:", evt.code, evt.msg);
+      });
+
+      client.on("connection-state-change", (curState, prevState) => {
+        console.log("[Agora] connection-state-change:", prevState, "->", curState);
+      });
+
       await client.join(appId, channelName, token, uid);
+      console.log("[Agora] Joined channel successfully, uid:", uid);
 
       const localAudioTrack = await AgoraRTC.createMicrophoneAudioTrack({
         encoderConfig: "speech_standard",
       });
       localTrackRef.current = localAudioTrack;
       await client.publish([localAudioTrack]);
+      console.log("[Agora] Published local audio track");
 
       volumeIntervalRef.current = setInterval(() => {
         if (remoteTrackRef.current) {
