@@ -268,7 +268,7 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
           vendor: "elevenlabs",
           params: {
             key: process.env.ELEVENLABS_API_KEY || "",
-            voice_id: "EXAVITQu4vr4xnSDxMaL",
+            voice_id: "YphE1UsWvyKynNBCblPM",
             model_id: "eleven_turbo_v2",
           },
         },
