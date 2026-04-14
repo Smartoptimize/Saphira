@@ -28,12 +28,50 @@ function requireAuth(req: Express.Request, res: import("express").Response): boo
   return true;
 }
 
+const PREP_SESSIONS = [
+  {
+    title: "First Date Confidence Boost",
+    mode: "prep" as const,
+    greeting: "Hey gorgeous! Let's get you feeling unstoppable for your date. Tell me about the person you're meeting — what do you know about them so far? We'll build a game plan that feels totally natural and uniquely you.",
+  },
+  {
+    title: "Texting & Opener Practice",
+    mode: "prep" as const,
+    greeting: "Time to level up your text game! Whether it's a first message on an app or a follow-up after meeting someone, I'm here to help you craft something that sounds like you — only even more magnetic. What's the situation?",
+  },
+  {
+    title: "Approach & Conversation Skills",
+    mode: "prep" as const,
+    greeting: "Let's work on your real-world conversation skills! Whether you want to feel more confident walking up to someone or just keep a conversation flowing, we'll practice together. What scenario are you prepping for?",
+  },
+];
+
 router.get("/openai/conversations", async (req, res): Promise<void> => {
   if (!requireAuth(req, res)) return;
 
-  const convos = await db.select().from(conversationsTable)
+  let convos = await db.select().from(conversationsTable)
     .where(eq(conversationsTable.userId, req.user!.id))
     .orderBy(desc(conversationsTable.createdAt));
+
+  if (convos.length === 0) {
+    for (const session of PREP_SESSIONS) {
+      const [conv] = await db.insert(conversationsTable).values({
+        userId: req.user!.id,
+        title: session.title,
+        mode: session.mode,
+      }).returning();
+
+      await db.insert(messagesTable).values({
+        conversationId: conv.id,
+        role: "assistant",
+        content: session.greeting,
+      });
+    }
+
+    convos = await db.select().from(conversationsTable)
+      .where(eq(conversationsTable.userId, req.user!.id))
+      .orderBy(desc(conversationsTable.createdAt));
+  }
 
   res.json(ListOpenaiConversationsResponse.parse(convos.map(c => ({
     ...c,
