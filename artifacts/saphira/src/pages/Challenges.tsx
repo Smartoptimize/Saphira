@@ -2,17 +2,15 @@ import React, { useState } from "react";
 import { useListChallenges, useListUserChallenges, useCompleteChallenge } from "@workspace/api-client-react";
 import { Card, Button, Badge, AnimatedSection, Textarea } from "@/components/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Target, Sparkles, CheckCircle2, Volume2 } from "lucide-react";
+import { Target, Sparkles, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
-import { useTTS } from "@/hooks/use-tts";
 
 export default function Challenges() {
   const { data: challenges } = useListChallenges();
   const { data: userChallenges } = useListUserChallenges();
   const queryClient = useQueryClient();
   const completeMutation = useCompleteChallenge();
-  const { speak, isPlaying } = useTTS();
   
   const [selectedChallenge, setSelectedChallenge] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
@@ -33,11 +31,6 @@ export default function Challenges() {
         queryClient.invalidateQueries({ queryKey: ["/api/progress"] });
         setIsDialogOpen(false);
         setNotes("");
-        const challenge = challenges?.find(c => c.id === selectedChallenge);
-        const congrats = challenge
-          ? `Amazing work completing ${challenge.title}! You just earned ${challenge.points} points. Your dating energy is leveling up!`
-          : `Mission accomplished! Your dating energy is growing stronger!`;
-        setTimeout(() => speak(congrats), 500);
       }
     });
   };

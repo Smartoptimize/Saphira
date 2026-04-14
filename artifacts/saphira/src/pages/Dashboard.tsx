@@ -1,9 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { Link } from "wouter";
 import { useGetCurrentUser, useGetUserProgress, useListChallenges, useGetArchetype } from "@workspace/api-client-react";
 import { Card, Button, Badge, AnimatedSection } from "@/components/ui";
-import { Sparkles, Flame, Target, Trophy, ArrowRight, ShieldAlert, Mic, Volume2 } from "lucide-react";
-import { useTTS } from "@/hooks/use-tts";
+import { Sparkles, Flame, Target, Trophy, ArrowRight, ShieldAlert, Mic } from "lucide-react";
 
 export default function Dashboard() {
   const { data: user } = useGetCurrentUser();
@@ -12,16 +11,6 @@ export default function Dashboard() {
   const { data: archetype } = useGetArchetype(user?.archetypeId ?? 0, {
     query: { queryKey: ["/api/archetypes", user?.archetypeId], enabled: !!user?.archetypeId }
   });
-  const { speak, isPlaying } = useTTS();
-  const hasGreeted = useRef(false);
-
-  useEffect(() => {
-    if (user?.name && !hasGreeted.current) {
-      hasGreeted.current = true;
-      const greeting = `Hey ${user.name}! Welcome back. Your energy is looking magnetic today. Ready to level up?`;
-      setTimeout(() => speak(greeting), 1500);
-    }
-  }, [user?.name]);
 
   const nextChallenge = challenges?.[0];
 
@@ -32,9 +21,8 @@ export default function Dashboard() {
         <div className="flex items-center gap-4">
           <div>
             <h1 className="text-4xl font-display font-bold mb-2">Welcome back, {user?.name || "Beautiful"}</h1>
-            <p className="text-muted-foreground text-lg flex items-center gap-2">
+            <p className="text-muted-foreground text-lg">
               Your magnetic energy is growing.
-              {isPlaying && <Volume2 className="w-4 h-4 text-primary animate-pulse" />}
             </p>
           </div>
         </div>

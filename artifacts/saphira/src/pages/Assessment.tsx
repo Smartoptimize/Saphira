@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card, AnimatedSection } from "@/components/ui";
 import { useSubmitArchetypeAssessment, getGetCurrentUserQueryKey } from "@workspace/api-client-react";
-import { Sparkles, Crown, ArrowRight, Volume2 } from "lucide-react";
-import { useTTS } from "@/hooks/use-tts";
+import { Sparkles, Crown, ArrowRight } from "lucide-react";
 
 const QUESTIONS = [
   {
@@ -66,16 +65,6 @@ export default function Assessment() {
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [result, setResult] = useState<{ name: string; description: string; strengths: string; growthEdges: string; flirtingStyle: string } | null>(null);
-  const { speak, isPlaying } = useTTS();
-  const hasSpoken = useRef(false);
-
-  useEffect(() => {
-    if (result && !hasSpoken.current) {
-      hasSpoken.current = true;
-      const voiceLine = `Your archetype is... ${result.name}! ${result.description} I love this energy. Let's build on those strengths together.`;
-      setTimeout(() => speak(voiceLine), 1000);
-    }
-  }, [result]);
 
   const handleAnswer = (index: number) => {
     const newAnswers = [...answers, index + 1];
@@ -103,9 +92,8 @@ export default function Assessment() {
               <Crown className="w-10 h-10 text-background" />
             </div>
 
-            <h3 className="text-sm font-bold tracking-widest uppercase text-accent mb-2 flex items-center gap-2">
+            <h3 className="text-sm font-bold tracking-widest uppercase text-accent mb-2">
               Your Archetype Is
-              {isPlaying && <Volume2 className="w-4 h-4 animate-pulse" />}
             </h3>
             <h1 className="text-5xl font-display font-bold text-gradient-gold mb-6">{result.name}</h1>
 
