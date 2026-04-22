@@ -1,6 +1,14 @@
 import { Router, type IRouter } from "express";
-import { eq, count } from "drizzle-orm";
-import { db, usersTable, challengesTable, userChallengesTable, archetypesTable } from "@workspace/db";
+import { eq, count, desc } from "drizzle-orm";
+import {
+  db,
+  usersTable,
+  challengesTable,
+  userChallengesTable,
+  archetypesTable,
+  eventsTable,
+  eventSuggestionsTable,
+} from "@workspace/db";
 import { conversationsTable } from "@workspace/db";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import {
@@ -12,7 +20,16 @@ import {
   AdminUpdateChallengeResponse,
   AdminDeleteChallengeParams,
   AdminListUsersResponse,
+  AdminListEventsResponse,
+  AdminCreateEventBody,
+  AdminUpdateEventParams,
+  AdminUpdateEventBody,
+  AdminDeleteEventParams,
+  AdminListEventSuggestionsResponse,
+  AdminDecideEventSuggestionParams,
+  AdminDecideEventSuggestionBody,
 } from "@workspace/api-zod";
+import { serializeEvent, serializeSuggestion } from "./events";
 
 const router: IRouter = Router();
 
@@ -28,12 +45,13 @@ router.get("/admin/stats", requireAdmin, async (_req, res): Promise<void> => {
   const [challengeCount] = await db.select({ value: count() }).from(userChallengesTable);
   const [convoCount] = await db.select({ value: count() }).from(conversationsTable);
   const [activeCount] = await db.select({ value: count() }).from(usersTable).where(eq(usersTable.onboardingComplete, true));
+  const [eventCount] = await db.select({ value: count() }).from(eventsTable);
 
   res.json(GetAdminStatsResponse.parse({
     totalUsers: userCount.value,
     totalChallengeCompletions: challengeCount.value,
     totalCoachSessions: convoCount.value,
-    totalEvents: 0,
+    totalEvents: eventCount.value,
     activeUsers: activeCount.value,
   }));
 });
@@ -89,7 +107,6 @@ router.delete("/admin/challenges/:id", requireAdmin, async (req, res): Promise<v
 
 router.get("/admin/reports", requireAdmin, async (_req, res): Promise<void> => {
   const { coachReportsTable } = await import("@workspace/db");
-  const { desc } = await import("drizzle-orm");
   const rows = await db.select().from(coachReportsTable).orderBy(desc(coachReportsTable.createdAt)).limit(200);
   res.json(rows.map((r) => ({
     id: r.id,
@@ -104,7 +121,6 @@ router.get("/admin/reports", requireAdmin, async (_req, res): Promise<void> => {
 
 router.patch("/admin/reports/:id", requireAdmin, async (req, res): Promise<void> => {
   const { coachReportsTable } = await import("@workspace/db");
-  const { eq } = await import("drizzle-orm");
   const id = parseInt(String(req.params.id), 10);
   if (Number.isNaN(id)) {
     res.status(400).json({ error: "Invalid report id" });
@@ -117,6 +133,110 @@ router.patch("/admin/reports/:id", requireAdmin, async (req, res): Promise<void>
   }
   await db.update(coachReportsTable).set({ status }).where(eq(coachReportsTable.id, id));
   res.json({ id, status });
+});
+
+router.get("/admin/events", requireAdmin, async (_req, res): Promise<void> => {
+  const events = await db.select().from(eventsTable).orderBy(desc(eventsTable.date));
+  res.json(AdminListEventsResponse.parse(events.map(serializeEvent)));
+});
+
+router.post("/admin/events", requireAdmin, async (req, res): Promise<void> => {
+  const parsed = AdminCreateEventBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [event] = await db.insert(eventsTable).values({
+    title: parsed.data.title,
+    description: parsed.data.description,
+    city: parsed.data.city,
+    venue: parsed.data.venue ?? null,
+    date: new Date(parsed.data.date),
+    category: parsed.data.category,
+    difficulty: parsed.data.difficulty ?? "Easy",
+    imageUrl: parsed.data.imageUrl ?? null,
+    points: parsed.data.points,
+    active: parsed.data.active ?? true,
+  }).returning();
+  res.status(201).json(serializeEvent(event));
+});
+
+router.patch("/admin/events/:id", requireAdmin, async (req, res): Promise<void> => {
+  const params = AdminUpdateEventParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const body = AdminUpdateEventBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const updates: Record<string, unknown> = { ...body.data, updatedAt: new Date() };
+  if (body.data.date) updates.date = new Date(body.data.date);
+
+  const [event] = await db.update(eventsTable).set(updates).where(eq(eventsTable.id, params.data.id)).returning();
+  if (!event) {
+    res.status(404).json({ error: "Event not found" });
+    return;
+  }
+
+  res.json(serializeEvent(event));
+});
+
+router.delete("/admin/events/:id", requireAdmin, async (req, res): Promise<void> => {
+  const params = AdminDeleteEventParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  await db.delete(eventsTable).where(eq(eventsTable.id, params.data.id));
+  res.sendStatus(204);
+});
+
+router.get("/admin/event-suggestions", requireAdmin, async (_req, res): Promise<void> => {
+  const rows = await db
+    .select({
+      suggestion: eventSuggestionsTable,
+      userName: usersTable.name,
+    })
+    .from(eventSuggestionsTable)
+    .leftJoin(usersTable, eq(usersTable.id, eventSuggestionsTable.userId))
+    .orderBy(desc(eventSuggestionsTable.createdAt));
+
+  const list = rows.map((r) => serializeSuggestion({ ...r.suggestion, userName: r.userName ?? null }));
+  res.json(AdminListEventSuggestionsResponse.parse(list));
+});
+
+router.post("/admin/event-suggestions/:id/decision", requireAdmin, async (req, res): Promise<void> => {
+  const params = AdminDecideEventSuggestionParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const body = AdminDecideEventSuggestionBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const [updated] = await db
+    .update(eventSuggestionsTable)
+    .set({ status: body.data.decision, reviewedAt: new Date() })
+    .where(eq(eventSuggestionsTable.id, params.data.id))
+    .returning();
+
+  if (!updated) {
+    res.status(404).json({ error: "Suggestion not found" });
+    return;
+  }
+
+  res.json(serializeSuggestion(updated));
 });
 
 router.get("/admin/users", requireAdmin, async (_req, res): Promise<void> => {

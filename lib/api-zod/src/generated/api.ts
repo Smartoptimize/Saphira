@@ -341,8 +341,11 @@ export const ListEventsResponseItem = zod.object({
   title: zod.string(),
   description: zod.string(),
   city: zod.string(),
+  venue: zod.string().nullish(),
   date: zod.string().datetime({}),
   category: zod.string(),
+  difficulty: zod.string(),
+  imageUrl: zod.string().nullish(),
   points: zod.number(),
   active: zod.boolean(),
 });
@@ -360,10 +363,26 @@ export const GetEventResponse = zod.object({
   title: zod.string(),
   description: zod.string(),
   city: zod.string(),
+  venue: zod.string().nullish(),
   date: zod.string().datetime({}),
   category: zod.string(),
+  difficulty: zod.string(),
+  imageUrl: zod.string().nullish(),
   points: zod.number(),
   active: zod.boolean(),
+});
+
+/**
+ * @summary Suggest a new event
+ */
+
+export const CreateEventSuggestionBody = zod.object({
+  title: zod.string().min(1),
+  description: zod.string().min(1),
+  city: zod.string().min(1),
+  venue: zod.string().optional(),
+  date: zod.string().datetime({}).optional(),
+  category: zod.string().optional(),
 });
 
 /**
@@ -620,8 +639,11 @@ export const AdminListEventsResponseItem = zod.object({
   title: zod.string(),
   description: zod.string(),
   city: zod.string(),
+  venue: zod.string().nullish(),
   date: zod.string().datetime({}),
   category: zod.string(),
+  difficulty: zod.string(),
+  imageUrl: zod.string().nullish(),
   points: zod.number(),
   active: zod.boolean(),
 });
@@ -634,8 +656,11 @@ export const AdminCreateEventBody = zod.object({
   title: zod.string(),
   description: zod.string(),
   city: zod.string(),
+  venue: zod.string().optional(),
   date: zod.string().datetime({}),
   category: zod.string(),
+  difficulty: zod.string().optional(),
+  imageUrl: zod.string().optional(),
   points: zod.number(),
   active: zod.boolean().optional(),
 });
@@ -651,8 +676,11 @@ export const AdminUpdateEventBody = zod.object({
   title: zod.string().optional(),
   description: zod.string().optional(),
   city: zod.string().optional(),
+  venue: zod.string().optional(),
   date: zod.string().datetime({}).optional(),
   category: zod.string().optional(),
+  difficulty: zod.string().optional(),
+  imageUrl: zod.string().optional(),
   points: zod.number().optional(),
   active: zod.boolean().optional(),
 });
@@ -662,8 +690,11 @@ export const AdminUpdateEventResponse = zod.object({
   title: zod.string(),
   description: zod.string(),
   city: zod.string(),
+  venue: zod.string().nullish(),
   date: zod.string().datetime({}),
   category: zod.string(),
+  difficulty: zod.string(),
+  imageUrl: zod.string().nullish(),
   points: zod.number(),
   active: zod.boolean(),
 });
@@ -673,6 +704,53 @@ export const AdminUpdateEventResponse = zod.object({
  */
 export const AdminDeleteEventParams = zod.object({
   id: zod.coerce.number(),
+});
+
+/**
+ * @summary List all event suggestions (admin)
+ */
+export const AdminListEventSuggestionsResponseItem = zod.object({
+  id: zod.number(),
+  userId: zod.string(),
+  userName: zod.string().nullish(),
+  title: zod.string(),
+  description: zod.string(),
+  city: zod.string(),
+  venue: zod.string().nullish(),
+  date: zod.string().datetime({}).nullish(),
+  category: zod.string().nullish(),
+  status: zod.string(),
+  reviewedAt: zod.string().datetime({}).nullish(),
+  createdAt: zod.string().datetime({}),
+});
+export const AdminListEventSuggestionsResponse = zod.array(
+  AdminListEventSuggestionsResponseItem,
+);
+
+/**
+ * @summary Approve or reject an event suggestion
+ */
+export const AdminDecideEventSuggestionParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AdminDecideEventSuggestionBody = zod.object({
+  decision: zod.enum(["approved", "rejected"]),
+});
+
+export const AdminDecideEventSuggestionResponse = zod.object({
+  id: zod.number(),
+  userId: zod.string(),
+  userName: zod.string().nullish(),
+  title: zod.string(),
+  description: zod.string(),
+  city: zod.string(),
+  venue: zod.string().nullish(),
+  date: zod.string().datetime({}).nullish(),
+  category: zod.string().nullish(),
+  status: zod.string(),
+  reviewedAt: zod.string().datetime({}).nullish(),
+  createdAt: zod.string().datetime({}),
 });
 
 /**

@@ -11,8 +11,13 @@ export interface Event {
   title: string;
   description: string;
   city: string;
+  /** @nullable */
+  venue?: string | null;
   date: string;
   category: string;
+  difficulty: string;
+  /** @nullable */
+  imageUrl?: string | null;
   points: number;
   active: boolean;
 }

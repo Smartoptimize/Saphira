@@ -4,7 +4,7 @@ import authRouter from "./auth";
 import usersRouter from "./users";
 import archetypesRouter from "./archetypes";
 import challengesRouter from "./challenges";
-
+import eventsRouter from "./events";
 import progressRouter from "./progress";
 import featureInterestRouter from "./featureInterest";
 import openaiChatRouter from "./openaiChat";
@@ -20,7 +20,7 @@ router.use(authRouter);
 router.use(usersRouter);
 router.use(archetypesRouter);
 router.use(challengesRouter);
-
+router.use(eventsRouter);
 router.use(progressRouter);
 router.use(featureInterestRouter);
 router.use(openaiChatRouter);

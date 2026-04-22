@@ -16,7 +16,7 @@ import Assessment from "@/pages/Assessment";
 import Dashboard from "@/pages/Dashboard";
 import Coach from "@/pages/Coach";
 import Challenges from "@/pages/Challenges";
-
+import Events from "@/pages/Events";
 import Profile from "@/pages/Profile";
 import Admin from "@/pages/Admin";
 import ComingSoon from "@/pages/ComingSoon";
@@ -75,7 +75,7 @@ function AuthGuard() {
         <Route path="/dashboard" component={Dashboard} />
         <Route path="/coach" component={Coach} />
         <Route path="/challenges" component={Challenges} />
-
+        <Route path="/events" component={Events} />
         <Route path="/profile" component={Profile} />
         <Route path="/settings" component={Settings} />
         <Route path="/privacy" component={Privacy} />

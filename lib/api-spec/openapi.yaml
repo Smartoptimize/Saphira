@@ -402,6 +402,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
+  /event-suggestions:
+    post:
+      operationId: createEventSuggestion
+      tags: [events]
+      summary: Suggest a new event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEventSuggestionBody"
+      responses:
+        "201":
+          description: Suggestion submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventSuggestion"
+
   /events/{id}/log:
     post:
       operationId: logEventAttendance
@@ -833,6 +852,46 @@ paths:
         "204":
           description: Deleted
 
+  /admin/event-suggestions:
+    get:
+      operationId: adminListEventSuggestions
+      tags: [admin]
+      summary: List all event suggestions (admin)
+      responses:
+        "200":
+          description: All event suggestions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EventSuggestion"
+
+  /admin/event-suggestions/{id}/decision:
+    post:
+      operationId: adminDecideEventSuggestion
+      tags: [admin]
+      summary: Approve or reject an event suggestion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventSuggestionDecisionBody"
+      responses:
+        "200":
+          description: Decision recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventSuggestion"
+
   /admin/users:
     get:
       operationId: adminListUsers
@@ -1088,7 +1147,7 @@ components:
 
     Event:
       type: object
-      required: [id, title, description, city, date, category, points, active]
+      required: [id, title, description, city, date, category, difficulty, points, active]
       properties:
         id:
           type: integer
@@ -1098,11 +1157,17 @@ components:
           type: string
         city:
           type: string
+        venue:
+          type: [string, 'null']
         date:
           type: string
           format: date-time
         category:
           type: string
+        difficulty:
+          type: string
+        imageUrl:
+          type: [string, 'null']
         points:
           type: integer
         active:
@@ -1185,10 +1250,16 @@ components:
           type: string
         city:
           type: string
+        venue:
+          type: string
         date:
           type: string
           format: date-time
         category:
+          type: string
+        difficulty:
+          type: string
+        imageUrl:
           type: string
         points:
           type: integer
@@ -1204,15 +1275,82 @@ components:
           type: string
         city:
           type: string
+        venue:
+          type: string
         date:
           type: string
           format: date-time
         category:
           type: string
+        difficulty:
+          type: string
+        imageUrl:
+          type: string
         points:
           type: integer
         active:
           type: boolean
+
+    EventSuggestion:
+      type: object
+      required: [id, userId, title, description, city, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        userName:
+          type: [string, 'null']
+        title:
+          type: string
+        description:
+          type: string
+        city:
+          type: string
+        venue:
+          type: [string, 'null']
+        date:
+          type: [string, 'null']
+          format: date-time
+        category:
+          type: [string, 'null']
+        status:
+          type: string
+        reviewedAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateEventSuggestionBody:
+      type: object
+      required: [title, description, city]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+        city:
+          type: string
+          minLength: 1
+        venue:
+          type: string
+        date:
+          type: string
+          format: date-time
+        category:
+          type: string
+
+    EventSuggestionDecisionBody:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approved, rejected]
 
     AdminStats:
       type: object

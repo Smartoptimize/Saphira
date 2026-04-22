@@ -145,8 +145,13 @@ export interface Event {
   title: string;
   description: string;
   city: string;
+  /** @nullable */
+  venue?: string | null;
   date: string;
   category: string;
+  difficulty: string;
+  /** @nullable */
+  imageUrl?: string | null;
   points: number;
   active: boolean;
 }
@@ -191,8 +196,11 @@ export interface CreateEventBody {
   title: string;
   description: string;
   city: string;
+  venue?: string;
   date: string;
   category: string;
+  difficulty?: string;
+  imageUrl?: string;
   points: number;
   active?: boolean;
 }
@@ -201,10 +209,57 @@ export interface UpdateEventBody {
   title?: string;
   description?: string;
   city?: string;
+  venue?: string;
   date?: string;
   category?: string;
+  difficulty?: string;
+  imageUrl?: string;
   points?: number;
   active?: boolean;
+}
+
+export interface EventSuggestion {
+  id: number;
+  userId: string;
+  /** @nullable */
+  userName?: string | null;
+  title: string;
+  description: string;
+  city: string;
+  /** @nullable */
+  venue?: string | null;
+  /** @nullable */
+  date?: string | null;
+  /** @nullable */
+  category?: string | null;
+  status: string;
+  /** @nullable */
+  reviewedAt?: string | null;
+  createdAt: string;
+}
+
+export interface CreateEventSuggestionBody {
+  /** @minLength 1 */
+  title: string;
+  /** @minLength 1 */
+  description: string;
+  /** @minLength 1 */
+  city: string;
+  venue?: string;
+  date?: string;
+  category?: string;
+}
+
+export type EventSuggestionDecisionBodyDecision =
+  (typeof EventSuggestionDecisionBodyDecision)[keyof typeof EventSuggestionDecisionBodyDecision];
+
+export const EventSuggestionDecisionBodyDecision = {
+  approved: "approved",
+  rejected: "rejected",
+} as const;
+
+export interface EventSuggestionDecisionBody {
+  decision: EventSuggestionDecisionBodyDecision;
 }
 
 export interface AdminStats {

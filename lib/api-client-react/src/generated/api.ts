@@ -34,9 +34,12 @@ import type {
   CompleteChallengeBody,
   CreateChallengeBody,
   CreateEventBody,
+  CreateEventSuggestionBody,
   CreateOpenaiConversationBody,
   ErrorEnvelope,
   Event,
+  EventSuggestion,
+  EventSuggestionDecisionBody,
   FeatureInterestBody,
   HandleBrowserLoginCallbackParams,
   HealthStatus,
@@ -1668,6 +1671,93 @@ export function useGetEvent<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Suggest a new event
+ */
+export const getCreateEventSuggestionUrl = () => {
+  return `/api/event-suggestions`;
+};
+
+export const createEventSuggestion = async (
+  createEventSuggestionBody: CreateEventSuggestionBody,
+  options?: RequestInit,
+): Promise<EventSuggestion> => {
+  return customFetch<EventSuggestion>(getCreateEventSuggestionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createEventSuggestionBody),
+  });
+};
+
+export const getCreateEventSuggestionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEventSuggestion>>,
+    TError,
+    { data: BodyType<CreateEventSuggestionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createEventSuggestion>>,
+  TError,
+  { data: BodyType<CreateEventSuggestionBody> },
+  TContext
+> => {
+  const mutationKey = ["createEventSuggestion"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createEventSuggestion>>,
+    { data: BodyType<CreateEventSuggestionBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createEventSuggestion(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateEventSuggestionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createEventSuggestion>>
+>;
+export type CreateEventSuggestionMutationBody =
+  BodyType<CreateEventSuggestionBody>;
+export type CreateEventSuggestionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Suggest a new event
+ */
+export const useCreateEventSuggestion = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEventSuggestion>>,
+    TError,
+    { data: BodyType<CreateEventSuggestionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createEventSuggestion>>,
+  TError,
+  { data: BodyType<CreateEventSuggestionBody> },
+  TContext
+> => {
+  return useMutation(getCreateEventSuggestionMutationOptions(options));
+};
 
 /**
  * @summary Log attendance at an event
@@ -3595,6 +3685,170 @@ export const useAdminDeleteEvent = <
   TContext
 > => {
   return useMutation(getAdminDeleteEventMutationOptions(options));
+};
+
+/**
+ * @summary List all event suggestions (admin)
+ */
+export const getAdminListEventSuggestionsUrl = () => {
+  return `/api/admin/event-suggestions`;
+};
+
+export const adminListEventSuggestions = async (
+  options?: RequestInit,
+): Promise<EventSuggestion[]> => {
+  return customFetch<EventSuggestion[]>(getAdminListEventSuggestionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminListEventSuggestionsQueryKey = () => {
+  return [`/api/admin/event-suggestions`] as const;
+};
+
+export const getAdminListEventSuggestionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminListEventSuggestions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListEventSuggestions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAdminListEventSuggestionsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof adminListEventSuggestions>>
+  > = ({ signal }) => adminListEventSuggestions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminListEventSuggestions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AdminListEventSuggestionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminListEventSuggestions>>
+>;
+export type AdminListEventSuggestionsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all event suggestions (admin)
+ */
+
+export function useAdminListEventSuggestions<
+  TData = Awaited<ReturnType<typeof adminListEventSuggestions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListEventSuggestions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAdminListEventSuggestionsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Approve or reject an event suggestion
+ */
+export const getAdminDecideEventSuggestionUrl = (id: number) => {
+  return `/api/admin/event-suggestions/${id}/decision`;
+};
+
+export const adminDecideEventSuggestion = async (
+  id: number,
+  eventSuggestionDecisionBody: EventSuggestionDecisionBody,
+  options?: RequestInit,
+): Promise<EventSuggestion> => {
+  return customFetch<EventSuggestion>(getAdminDecideEventSuggestionUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(eventSuggestionDecisionBody),
+  });
+};
+
+export const getAdminDecideEventSuggestionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminDecideEventSuggestion>>,
+    TError,
+    { id: number; data: BodyType<EventSuggestionDecisionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminDecideEventSuggestion>>,
+  TError,
+  { id: number; data: BodyType<EventSuggestionDecisionBody> },
+  TContext
+> => {
+  const mutationKey = ["adminDecideEventSuggestion"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminDecideEventSuggestion>>,
+    { id: number; data: BodyType<EventSuggestionDecisionBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminDecideEventSuggestion(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminDecideEventSuggestionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminDecideEventSuggestion>>
+>;
+export type AdminDecideEventSuggestionMutationBody =
+  BodyType<EventSuggestionDecisionBody>;
+export type AdminDecideEventSuggestionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Approve or reject an event suggestion
+ */
+export const useAdminDecideEventSuggestion = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminDecideEventSuggestion>>,
+    TError,
+    { id: number; data: BodyType<EventSuggestionDecisionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminDecideEventSuggestion>>,
+  TError,
+  { id: number; data: BodyType<EventSuggestionDecisionBody> },
+  TContext
+> => {
+  return useMutation(getAdminDecideEventSuggestionMutationOptions(options));
 };
 
 /**

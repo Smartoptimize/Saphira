@@ -10,8 +10,11 @@ export interface UpdateEventBody {
   title?: string;
   description?: string;
   city?: string;
+  venue?: string;
   date?: string;
   category?: string;
+  difficulty?: string;
+  imageUrl?: string;
   points?: number;
   active?: boolean;
 }

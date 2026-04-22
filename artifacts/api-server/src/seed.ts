@@ -1,4 +1,5 @@
 import { db, archetypesTable, challengesTable } from "@workspace/db";
+import { seedEvents } from "@workspace/db/seed";
 
 export async function seedDatabase() {
   const existingArchetypes = await db.select().from(archetypesTable);
@@ -114,4 +115,8 @@ export async function seedDatabase() {
     console.log("Seeded challenges");
   }
 
+  const eventResult = await seedEvents();
+  console.log(
+    `Seeded events: ${eventResult.total} entries across ${eventResult.cities} cities (${eventResult.inserted} inserted, ${eventResult.updated} updated)`,
+  );
 }

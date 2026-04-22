@@ -3,18 +3,24 @@ import {
   useGetAdminStats,
   useAdminListChallenges, useAdminCreateChallenge, useAdminDeleteChallenge,
   useAdminListUsers,
+  useAdminListEvents, useAdminCreateEvent, useAdminUpdateEvent, useAdminDeleteEvent,
+  useAdminListEventSuggestions, useAdminDecideEventSuggestion,
 } from "@workspace/api-client-react";
 import { Card, Button, AnimatedSection, Badge, Input, Textarea, Label } from "@/components/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Users, Target, MessageSquare, Plus, Trash2, Shield, ShieldOff } from "lucide-react";
+import { Users, Target, MessageSquare, Plus, Trash2, Shield, ShieldOff, CalendarHeart, Inbox, Power, PowerOff, Check, X, Pencil } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 
-type Tab = "challenges" | "users";
+type Tab = "challenges" | "events" | "suggestions" | "users";
+
+const LAUNCH_CITIES = [
+  "New York", "Los Angeles", "San Francisco", "Chicago",
+  "Austin", "Miami", "London", "Toronto",
+];
 
 export default function Admin() {
   const { data: stats } = useGetAdminStats();
-  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<Tab>("challenges");
 
   return (
@@ -24,11 +30,12 @@ export default function Admin() {
         <p className="text-muted-foreground">Manage the Saphira universe.</p>
       </header>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "Total Users", val: stats?.totalUsers, icon: Users, color: "text-blue-400" },
           { label: "Missions Done", val: stats?.totalChallengeCompletions, icon: Target, color: "text-green-400" },
           { label: "Coach Sessions", val: stats?.totalCoachSessions, icon: MessageSquare, color: "text-primary" },
+          { label: "Events", val: stats?.totalEvents, icon: CalendarHeart, color: "text-pink-400" },
         ].map((s, i) => (
           <AnimatedSection key={i} delay={i * 0.1}>
             <Card glass className="p-5 flex flex-col items-center text-center">
@@ -40,8 +47,8 @@ export default function Admin() {
         ))}
       </div>
 
-      <div className="flex gap-2 border-b border-white/10 pb-1">
-        {(["challenges", "users"] as Tab[]).map(tab => (
+      <div className="flex gap-2 border-b border-white/10 pb-1 flex-wrap">
+        {(["challenges", "events", "suggestions", "users"] as Tab[]).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -56,6 +63,8 @@ export default function Admin() {
       </div>
 
       {activeTab === "challenges" && <ChallengesTab />}
+      {activeTab === "events" && <EventsTab />}
+      {activeTab === "suggestions" && <SuggestionsTab />}
       {activeTab === "users" && <UsersTab />}
     </div>
   );
@@ -145,6 +154,269 @@ function ChallengesTab() {
             <div className="text-center text-muted-foreground py-8">No challenges yet.</div>
           )}
         </div>
+      </Card>
+    </AnimatedSection>
+  );
+}
+
+const EMPTY_EVENT_FORM = {
+  title: "", description: "", city: "New York", venue: "",
+  category: "Mixer", difficulty: "Easy", points: 25,
+  date: "", imageUrl: "", active: true,
+};
+
+function toLocalDateTimeInput(iso: string): string {
+  const d = new Date(iso);
+  const off = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - off * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+function EventsTab() {
+  const { data: events } = useAdminListEvents();
+  const createMutation = useAdminCreateEvent();
+  const updateMutation = useAdminUpdateEvent();
+  const deleteMutation = useAdminDeleteEvent();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(EMPTY_EVENT_FORM);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [filterCity, setFilterCity] = useState<string>("All");
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
+
+  const openCreate = () => {
+    setEditingId(null);
+    setForm(EMPTY_EVENT_FORM);
+    setOpen(true);
+  };
+
+  const openEdit = (e: NonNullable<typeof events>[number]) => {
+    if (!e) return;
+    setEditingId(e.id);
+    setForm({
+      title: e.title,
+      description: e.description,
+      city: e.city,
+      venue: e.venue ?? "",
+      category: e.category,
+      difficulty: e.difficulty,
+      points: e.points,
+      date: toLocalDateTimeInput(e.date),
+      imageUrl: e.imageUrl ?? "",
+      active: e.active,
+    });
+    setOpen(true);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      ...form,
+      venue: form.venue || undefined,
+      imageUrl: form.imageUrl || undefined,
+      date: new Date(form.date).toISOString(),
+    };
+    const onSuccess = () => {
+      refresh();
+      setOpen(false);
+      setEditingId(null);
+      setForm(EMPTY_EVENT_FORM);
+    };
+    if (editingId != null) {
+      updateMutation.mutate({ id: editingId, data: payload }, { onSuccess });
+    } else {
+      createMutation.mutate({ data: payload }, { onSuccess });
+    }
+  };
+
+  const toggleActive = (id: number, active: boolean) => {
+    updateMutation.mutate({ id, data: { active: !active } }, { onSuccess: refresh });
+  };
+
+  const handleDelete = (id: number) => {
+    if (!confirm("Delete this event?")) return;
+    deleteMutation.mutate({ id }, { onSuccess: refresh });
+  };
+
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
+  const filtered = (events ?? []).filter((e) => filterCity === "All" || e.city === filterCity);
+
+  return (
+    <AnimatedSection>
+      <Card glass className="p-6">
+        <div className="flex justify-between items-center mb-4 flex-wrap gap-3">
+          <h2 className="text-2xl font-bold">Manage Events</h2>
+          <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4 mr-2"/> New Event</Button>
+          <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setEditingId(null); setForm(EMPTY_EVENT_FORM); } }}>
+            <DialogContent className="glass-card border-white/10 sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>{editingId != null ? "Edit Event" : "Create Event"}</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+                <div className="space-y-2"><Label>Title</Label><Input required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })}/></div>
+                <div className="space-y-2"><Label>Description</Label><Textarea required value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>City</Label>
+                    <select className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-3" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })}>
+                      {LAUNCH_CITIES.map(c => <option key={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-2"><Label>Venue</Label><Input value={form.venue} onChange={e => setForm({ ...form, venue: e.target.value })}/></div>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-2">
+                    <Label>Category</Label>
+                    <select className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-3" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
+                      <option>Mixer</option><option>Class</option><option>Social</option>
+                      <option>Social Hobby</option><option>Group Date</option><option>Practice</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Difficulty</Label>
+                    <select className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-3" value={form.difficulty} onChange={e => setForm({ ...form, difficulty: e.target.value })}>
+                      <option>Easy</option><option>Medium</option><option>Hard</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2"><Label>Points</Label><Input type="number" required value={form.points} onChange={e => setForm({ ...form, points: parseInt(e.target.value) })}/></div>
+                </div>
+                <div className="space-y-2"><Label>Date & time</Label><Input type="datetime-local" required value={form.date} onChange={e => setForm({ ...form, date: e.target.value })}/></div>
+                <div className="space-y-2"><Label>Image URL</Label><Input value={form.imageUrl} onChange={e => setForm({ ...form, imageUrl: e.target.value })}/></div>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} />
+                  Active (visible to users)
+                </label>
+                <Button type="submit" className="w-full mt-2" disabled={isPending}>
+                  {editingId != null ? "Update Event" : "Save Event"}
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        <div className="flex gap-2 mb-4 flex-wrap text-xs">
+          {["All", ...LAUNCH_CITIES].map(c => (
+            <button key={c} onClick={() => setFilterCity(c)}
+              className={cn("px-3 py-1.5 rounded-full border transition-all",
+                filterCity === c ? "bg-primary/20 border-primary/40 text-primary" : "border-white/10 text-muted-foreground hover:text-white")}>
+              {c}
+            </button>
+          ))}
+        </div>
+
+        <div className="text-xs text-muted-foreground mb-3">{filtered.length} event(s)</div>
+
+        <div className="space-y-2 max-h-[600px] overflow-y-auto pr-2">
+          {filtered.map(e => (
+            <div key={e.id} className={cn("flex justify-between items-center gap-4 p-3 rounded-xl bg-white/5 border border-white/10", !e.active && "opacity-50")}>
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold truncate">{e.title}</div>
+                <div className="text-xs text-muted-foreground truncate">
+                  {e.city} · {e.venue ?? "—"} · {new Date(e.date).toLocaleString()}
+                </div>
+              </div>
+              <Badge variant="outline" className="border-primary/30 text-primary text-xs">{e.category}</Badge>
+              <Badge variant="gold">{e.points}</Badge>
+              <button onClick={() => openEdit(e)} className="text-muted-foreground hover:text-white p-1" title="Edit">
+                <Pencil className="w-4 h-4" />
+              </button>
+              <button onClick={() => toggleActive(e.id, e.active)} className="text-muted-foreground hover:text-white p-1" title={e.active ? "Disable" : "Enable"}>
+                {e.active ? <Power className="w-4 h-4 text-green-400" /> : <PowerOff className="w-4 h-4" />}
+              </button>
+              <button onClick={() => handleDelete(e.id)} className="text-red-400 hover:text-red-300 p-1">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+          {filtered.length === 0 && (
+            <div className="text-center text-muted-foreground py-8">No events.</div>
+          )}
+        </div>
+      </Card>
+    </AnimatedSection>
+  );
+}
+
+function SuggestionsTab() {
+  const { data: suggestions } = useAdminListEventSuggestions();
+  const decide = useAdminDecideEventSuggestion();
+  const queryClient = useQueryClient();
+
+  const handleDecide = (id: number, decision: "approved" | "rejected") => {
+    decide.mutate({ id, data: { decision } }, {
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/admin/event-suggestions"] }),
+    });
+  };
+
+  const pending = (suggestions ?? []).filter((s) => s.status === "pending");
+  const reviewed = (suggestions ?? []).filter((s) => s.status !== "pending");
+
+  return (
+    <AnimatedSection>
+      <Card glass className="p-6">
+        <div className="flex items-center gap-3 mb-6">
+          <Inbox className="w-6 h-6 text-primary" />
+          <h2 className="text-2xl font-bold">Event Suggestions</h2>
+          <Badge variant="outline" className="border-primary/30 text-primary ml-auto">{pending.length} pending</Badge>
+        </div>
+
+        <div className="space-y-3 mb-8">
+          {pending.length === 0 && (
+            <div className="text-center text-muted-foreground py-8">No pending suggestions.</div>
+          )}
+          {pending.map((s) => (
+            <div key={s.id} className="p-4 rounded-xl bg-white/5 border border-white/10">
+              <div className="flex items-start justify-between gap-4 mb-2">
+                <div className="flex-1">
+                  <div className="font-bold">{s.title}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {s.city}{s.venue ? ` · ${s.venue}` : ""}{s.category ? ` · ${s.category}` : ""}
+                    {s.date ? ` · ${new Date(s.date).toLocaleString()}` : ""}
+                  </div>
+                </div>
+                <div className="flex gap-2 shrink-0">
+                  <button onClick={() => handleDecide(s.id, "approved")} className="px-3 py-1.5 rounded-lg bg-green-500/20 hover:bg-green-500/30 text-green-300 text-xs flex items-center gap-1">
+                    <Check className="w-3 h-3" /> Approve
+                  </button>
+                  <button onClick={() => handleDecide(s.id, "rejected")} className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" /> Reject
+                  </button>
+                </div>
+              </div>
+              <p className="text-sm text-foreground/80">{s.description}</p>
+              <div className="text-xs text-muted-foreground mt-2">
+                Suggested by {s.userName ?? "user"} on {new Date(s.createdAt).toLocaleDateString()}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {reviewed.length > 0 && (
+          <>
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Reviewed</h3>
+            <div className="space-y-2">
+              {reviewed.map((s) => (
+                <div key={s.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/5 border border-white/10 text-sm">
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium truncate">{s.title}</div>
+                    <div className="text-xs text-muted-foreground truncate">{s.city} · by {s.userName ?? "user"}</div>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "text-xs",
+                      s.status === "approved" ? "border-green-400/40 text-green-300" : "border-red-400/40 text-red-300"
+                    )}
+                  >
+                    {s.status}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </Card>
     </AnimatedSection>
   );
