@@ -17,9 +17,14 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AdminBanUserBody,
+  AdminCommunityReport,
   AdminFlagLeaderboardBody,
+  AdminSetHiddenBody,
   AdminStats,
+  AdminUpdateReportBody,
   AdminUser,
+  AdminWarnUserBody,
   AgoraAgentStartRequest,
   AgoraAgentStartResponse,
   AgoraAgentStopRequest,
@@ -32,11 +37,17 @@ import type {
   AuthUserEnvelope,
   BeginBrowserLoginParams,
   Challenge,
+  CommunityComment,
+  CommunityPost,
   CompleteChallengeBody,
   CreateChallengeBody,
+  CreateCommunityCommentBody,
+  CreateCommunityPostBody,
+  CreateCommunityReportBody,
   CreateEventBody,
   CreateEventSuggestionBody,
   CreateOpenaiConversationBody,
+  CreateUserBlockBody,
   ErrorEnvelope,
   Event,
   EventSuggestion,
@@ -46,8 +57,10 @@ import type {
   HandleBrowserLoginCallbackParams,
   HealthStatus,
   LeaderboardResponse,
+  ListCommunityPostsParams,
   ListEventsParams,
   LogoutSuccess,
+  MarkNotificationsReadBody,
   MobileTokenExchangeRequest,
   MobileTokenExchangeSuccess,
   OnboardingBody,
@@ -55,6 +68,8 @@ import type {
   OpenaiConversationWithMessages,
   OpenaiError,
   OpenaiMessage,
+  PublicProfile,
+  ReactionToggleBody,
   SendOpenaiMessageBody,
   SendOpenaiVoiceMessageBody,
   SuccessMessage,
@@ -63,6 +78,7 @@ import type {
   UpdateEventBody,
   UpdateUserBody,
   UserChallenge,
+  UserNotification,
   UserProfile,
   UserProgress,
 } from "./api.schemas";
@@ -4109,4 +4125,1685 @@ export const useAdminFlagLeaderboardEntry = <
   TContext
 > => {
   return useMutation(getAdminFlagLeaderboardEntryMutationOptions(options));
+};
+
+/**
+ * @summary List community posts visible to current user
+ */
+export const getListCommunityPostsUrl = (params?: ListCommunityPostsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/community/posts?${stringifiedParams}`
+    : `/api/community/posts`;
+};
+
+export const listCommunityPosts = async (
+  params?: ListCommunityPostsParams,
+  options?: RequestInit,
+): Promise<CommunityPost[]> => {
+  return customFetch<CommunityPost[]>(getListCommunityPostsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCommunityPostsQueryKey = (
+  params?: ListCommunityPostsParams,
+) => {
+  return [`/api/community/posts`, ...(params ? [params] : [])] as const;
+};
+
+export const getListCommunityPostsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCommunityPosts>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListCommunityPostsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listCommunityPosts>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListCommunityPostsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listCommunityPosts>>
+  > = ({ signal }) => listCommunityPosts(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listCommunityPosts>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListCommunityPostsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCommunityPosts>>
+>;
+export type ListCommunityPostsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List community posts visible to current user
+ */
+
+export function useListCommunityPosts<
+  TData = Awaited<ReturnType<typeof listCommunityPosts>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListCommunityPostsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listCommunityPosts>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListCommunityPostsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a community post
+ */
+export const getCreateCommunityPostUrl = () => {
+  return `/api/community/posts`;
+};
+
+export const createCommunityPost = async (
+  createCommunityPostBody: CreateCommunityPostBody,
+  options?: RequestInit,
+): Promise<CommunityPost> => {
+  return customFetch<CommunityPost>(getCreateCommunityPostUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createCommunityPostBody),
+  });
+};
+
+export const getCreateCommunityPostMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCommunityPost>>,
+    TError,
+    { data: BodyType<CreateCommunityPostBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCommunityPost>>,
+  TError,
+  { data: BodyType<CreateCommunityPostBody> },
+  TContext
+> => {
+  const mutationKey = ["createCommunityPost"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCommunityPost>>,
+    { data: BodyType<CreateCommunityPostBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createCommunityPost(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCommunityPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCommunityPost>>
+>;
+export type CreateCommunityPostMutationBody = BodyType<CreateCommunityPostBody>;
+export type CreateCommunityPostMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Create a community post
+ */
+export const useCreateCommunityPost = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCommunityPost>>,
+    TError,
+    { data: BodyType<CreateCommunityPostBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createCommunityPost>>,
+  TError,
+  { data: BodyType<CreateCommunityPostBody> },
+  TContext
+> => {
+  return useMutation(getCreateCommunityPostMutationOptions(options));
+};
+
+export const getGetCommunityPostUrl = (id: number) => {
+  return `/api/community/posts/${id}`;
+};
+
+export const getCommunityPost = async (
+  id: number,
+  options?: RequestInit,
+): Promise<CommunityPost> => {
+  return customFetch<CommunityPost>(getGetCommunityPostUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCommunityPostQueryKey = (id: number) => {
+  return [`/api/community/posts/${id}`] as const;
+};
+
+export const getGetCommunityPostQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCommunityPost>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCommunityPost>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCommunityPostQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getCommunityPost>>
+  > = ({ signal }) => getCommunityPost(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCommunityPost>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetCommunityPostQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCommunityPost>>
+>;
+export type GetCommunityPostQueryError = ErrorType<ErrorEnvelope>;
+
+export function useGetCommunityPost<
+  TData = Awaited<ReturnType<typeof getCommunityPost>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCommunityPost>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetCommunityPostQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getDeleteCommunityPostUrl = (id: number) => {
+  return `/api/community/posts/${id}`;
+};
+
+export const deleteCommunityPost = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteCommunityPostUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteCommunityPostMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCommunityPost>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteCommunityPost>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteCommunityPost"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteCommunityPost>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteCommunityPost(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteCommunityPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteCommunityPost>>
+>;
+
+export type DeleteCommunityPostMutationError = ErrorType<unknown>;
+
+export const useDeleteCommunityPost = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCommunityPost>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteCommunityPost>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteCommunityPostMutationOptions(options));
+};
+
+export const getListCommunityCommentsUrl = (id: number) => {
+  return `/api/community/posts/${id}/comments`;
+};
+
+export const listCommunityComments = async (
+  id: number,
+  options?: RequestInit,
+): Promise<CommunityComment[]> => {
+  return customFetch<CommunityComment[]>(getListCommunityCommentsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCommunityCommentsQueryKey = (id: number) => {
+  return [`/api/community/posts/${id}/comments`] as const;
+};
+
+export const getListCommunityCommentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCommunityComments>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listCommunityComments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListCommunityCommentsQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listCommunityComments>>
+  > = ({ signal }) => listCommunityComments(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listCommunityComments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListCommunityCommentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCommunityComments>>
+>;
+export type ListCommunityCommentsQueryError = ErrorType<unknown>;
+
+export function useListCommunityComments<
+  TData = Awaited<ReturnType<typeof listCommunityComments>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listCommunityComments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListCommunityCommentsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getCreateCommunityCommentUrl = (id: number) => {
+  return `/api/community/posts/${id}/comments`;
+};
+
+export const createCommunityComment = async (
+  id: number,
+  createCommunityCommentBody: CreateCommunityCommentBody,
+  options?: RequestInit,
+): Promise<CommunityComment> => {
+  return customFetch<CommunityComment>(getCreateCommunityCommentUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createCommunityCommentBody),
+  });
+};
+
+export const getCreateCommunityCommentMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCommunityComment>>,
+    TError,
+    { id: number; data: BodyType<CreateCommunityCommentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCommunityComment>>,
+  TError,
+  { id: number; data: BodyType<CreateCommunityCommentBody> },
+  TContext
+> => {
+  const mutationKey = ["createCommunityComment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCommunityComment>>,
+    { id: number; data: BodyType<CreateCommunityCommentBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createCommunityComment(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCommunityCommentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCommunityComment>>
+>;
+export type CreateCommunityCommentMutationBody =
+  BodyType<CreateCommunityCommentBody>;
+export type CreateCommunityCommentMutationError = ErrorType<ErrorEnvelope>;
+
+export const useCreateCommunityComment = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCommunityComment>>,
+    TError,
+    { id: number; data: BodyType<CreateCommunityCommentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createCommunityComment>>,
+  TError,
+  { id: number; data: BodyType<CreateCommunityCommentBody> },
+  TContext
+> => {
+  return useMutation(getCreateCommunityCommentMutationOptions(options));
+};
+
+export const getDeleteCommunityCommentUrl = (id: number) => {
+  return `/api/community/comments/${id}`;
+};
+
+export const deleteCommunityComment = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteCommunityCommentUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteCommunityCommentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCommunityComment>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteCommunityComment>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteCommunityComment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteCommunityComment>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteCommunityComment(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteCommunityCommentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteCommunityComment>>
+>;
+
+export type DeleteCommunityCommentMutationError = ErrorType<unknown>;
+
+export const useDeleteCommunityComment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCommunityComment>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteCommunityComment>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteCommunityCommentMutationOptions(options));
+};
+
+export const getToggleCommunityReactionUrl = (id: number) => {
+  return `/api/community/posts/${id}/reactions`;
+};
+
+export const toggleCommunityReaction = async (
+  id: number,
+  reactionToggleBody: ReactionToggleBody,
+  options?: RequestInit,
+): Promise<CommunityPost> => {
+  return customFetch<CommunityPost>(getToggleCommunityReactionUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(reactionToggleBody),
+  });
+};
+
+export const getToggleCommunityReactionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof toggleCommunityReaction>>,
+    TError,
+    { id: number; data: BodyType<ReactionToggleBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof toggleCommunityReaction>>,
+  TError,
+  { id: number; data: BodyType<ReactionToggleBody> },
+  TContext
+> => {
+  const mutationKey = ["toggleCommunityReaction"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof toggleCommunityReaction>>,
+    { id: number; data: BodyType<ReactionToggleBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return toggleCommunityReaction(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ToggleCommunityReactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof toggleCommunityReaction>>
+>;
+export type ToggleCommunityReactionMutationBody = BodyType<ReactionToggleBody>;
+export type ToggleCommunityReactionMutationError = ErrorType<unknown>;
+
+export const useToggleCommunityReaction = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof toggleCommunityReaction>>,
+    TError,
+    { id: number; data: BodyType<ReactionToggleBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof toggleCommunityReaction>>,
+  TError,
+  { id: number; data: BodyType<ReactionToggleBody> },
+  TContext
+> => {
+  return useMutation(getToggleCommunityReactionMutationOptions(options));
+};
+
+export const getCreateCommunityReportUrl = () => {
+  return `/api/community/reports`;
+};
+
+export const createCommunityReport = async (
+  createCommunityReportBody: CreateCommunityReportBody,
+  options?: RequestInit,
+): Promise<SuccessMessage> => {
+  return customFetch<SuccessMessage>(getCreateCommunityReportUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createCommunityReportBody),
+  });
+};
+
+export const getCreateCommunityReportMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCommunityReport>>,
+    TError,
+    { data: BodyType<CreateCommunityReportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCommunityReport>>,
+  TError,
+  { data: BodyType<CreateCommunityReportBody> },
+  TContext
+> => {
+  const mutationKey = ["createCommunityReport"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCommunityReport>>,
+    { data: BodyType<CreateCommunityReportBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createCommunityReport(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCommunityReportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCommunityReport>>
+>;
+export type CreateCommunityReportMutationBody =
+  BodyType<CreateCommunityReportBody>;
+export type CreateCommunityReportMutationError = ErrorType<unknown>;
+
+export const useCreateCommunityReport = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCommunityReport>>,
+    TError,
+    { data: BodyType<CreateCommunityReportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createCommunityReport>>,
+  TError,
+  { data: BodyType<CreateCommunityReportBody> },
+  TContext
+> => {
+  return useMutation(getCreateCommunityReportMutationOptions(options));
+};
+
+export const getListUserBlocksUrl = () => {
+  return `/api/community/blocks`;
+};
+
+export const listUserBlocks = async (
+  options?: RequestInit,
+): Promise<string[]> => {
+  return customFetch<string[]>(getListUserBlocksUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListUserBlocksQueryKey = () => {
+  return [`/api/community/blocks`] as const;
+};
+
+export const getListUserBlocksQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUserBlocks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listUserBlocks>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListUserBlocksQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listUserBlocks>>> = ({
+    signal,
+  }) => listUserBlocks({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUserBlocks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListUserBlocksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUserBlocks>>
+>;
+export type ListUserBlocksQueryError = ErrorType<unknown>;
+
+export function useListUserBlocks<
+  TData = Awaited<ReturnType<typeof listUserBlocks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listUserBlocks>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListUserBlocksQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getCreateUserBlockUrl = () => {
+  return `/api/community/blocks`;
+};
+
+export const createUserBlock = async (
+  createUserBlockBody: CreateUserBlockBody,
+  options?: RequestInit,
+): Promise<SuccessMessage> => {
+  return customFetch<SuccessMessage>(getCreateUserBlockUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createUserBlockBody),
+  });
+};
+
+export const getCreateUserBlockMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createUserBlock>>,
+    TError,
+    { data: BodyType<CreateUserBlockBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createUserBlock>>,
+  TError,
+  { data: BodyType<CreateUserBlockBody> },
+  TContext
+> => {
+  const mutationKey = ["createUserBlock"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createUserBlock>>,
+    { data: BodyType<CreateUserBlockBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createUserBlock(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateUserBlockMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createUserBlock>>
+>;
+export type CreateUserBlockMutationBody = BodyType<CreateUserBlockBody>;
+export type CreateUserBlockMutationError = ErrorType<unknown>;
+
+export const useCreateUserBlock = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createUserBlock>>,
+    TError,
+    { data: BodyType<CreateUserBlockBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createUserBlock>>,
+  TError,
+  { data: BodyType<CreateUserBlockBody> },
+  TContext
+> => {
+  return useMutation(getCreateUserBlockMutationOptions(options));
+};
+
+export const getDeleteUserBlockUrl = (userId: string) => {
+  return `/api/community/blocks/${userId}`;
+};
+
+export const deleteUserBlock = async (
+  userId: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteUserBlockUrl(userId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteUserBlockMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteUserBlock>>,
+    TError,
+    { userId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteUserBlock>>,
+  TError,
+  { userId: string },
+  TContext
+> => {
+  const mutationKey = ["deleteUserBlock"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteUserBlock>>,
+    { userId: string }
+  > = (props) => {
+    const { userId } = props ?? {};
+
+    return deleteUserBlock(userId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteUserBlockMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteUserBlock>>
+>;
+
+export type DeleteUserBlockMutationError = ErrorType<unknown>;
+
+export const useDeleteUserBlock = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteUserBlock>>,
+    TError,
+    { userId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteUserBlock>>,
+  TError,
+  { userId: string },
+  TContext
+> => {
+  return useMutation(getDeleteUserBlockMutationOptions(options));
+};
+
+export const getGetPublicProfileUrl = (userId: string) => {
+  return `/api/community/users/${userId}`;
+};
+
+export const getPublicProfile = async (
+  userId: string,
+  options?: RequestInit,
+): Promise<PublicProfile> => {
+  return customFetch<PublicProfile>(getGetPublicProfileUrl(userId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPublicProfileQueryKey = (userId: string) => {
+  return [`/api/community/users/${userId}`] as const;
+};
+
+export const getGetPublicProfileQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPublicProfile>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPublicProfile>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPublicProfileQueryKey(userId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPublicProfile>>
+  > = ({ signal }) => getPublicProfile(userId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPublicProfile>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPublicProfileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPublicProfile>>
+>;
+export type GetPublicProfileQueryError = ErrorType<ErrorEnvelope>;
+
+export function useGetPublicProfile<
+  TData = Awaited<ReturnType<typeof getPublicProfile>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPublicProfile>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPublicProfileQueryOptions(userId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getListNotificationsUrl = () => {
+  return `/api/notifications`;
+};
+
+export const listNotifications = async (
+  options?: RequestInit,
+): Promise<UserNotification[]> => {
+  return customFetch<UserNotification[]>(getListNotificationsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListNotificationsQueryKey = () => {
+  return [`/api/notifications`] as const;
+};
+
+export const getListNotificationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listNotifications>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listNotifications>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListNotificationsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listNotifications>>
+  > = ({ signal }) => listNotifications({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listNotifications>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListNotificationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listNotifications>>
+>;
+export type ListNotificationsQueryError = ErrorType<unknown>;
+
+export function useListNotifications<
+  TData = Awaited<ReturnType<typeof listNotifications>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listNotifications>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListNotificationsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getMarkNotificationsReadUrl = () => {
+  return `/api/notifications/read`;
+};
+
+export const markNotificationsRead = async (
+  markNotificationsReadBody?: MarkNotificationsReadBody,
+  options?: RequestInit,
+): Promise<SuccessMessage> => {
+  return customFetch<SuccessMessage>(getMarkNotificationsReadUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(markNotificationsReadBody),
+  });
+};
+
+export const getMarkNotificationsReadMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markNotificationsRead>>,
+    TError,
+    { data: BodyType<MarkNotificationsReadBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markNotificationsRead>>,
+  TError,
+  { data: BodyType<MarkNotificationsReadBody> },
+  TContext
+> => {
+  const mutationKey = ["markNotificationsRead"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markNotificationsRead>>,
+    { data: BodyType<MarkNotificationsReadBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return markNotificationsRead(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkNotificationsReadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markNotificationsRead>>
+>;
+export type MarkNotificationsReadMutationBody =
+  BodyType<MarkNotificationsReadBody>;
+export type MarkNotificationsReadMutationError = ErrorType<unknown>;
+
+export const useMarkNotificationsRead = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markNotificationsRead>>,
+    TError,
+    { data: BodyType<MarkNotificationsReadBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof markNotificationsRead>>,
+  TError,
+  { data: BodyType<MarkNotificationsReadBody> },
+  TContext
+> => {
+  return useMutation(getMarkNotificationsReadMutationOptions(options));
+};
+
+export const getAdminListCommunityReportsUrl = () => {
+  return `/api/admin/community/reports`;
+};
+
+export const adminListCommunityReports = async (
+  options?: RequestInit,
+): Promise<AdminCommunityReport[]> => {
+  return customFetch<AdminCommunityReport[]>(
+    getAdminListCommunityReportsUrl(),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getAdminListCommunityReportsQueryKey = () => {
+  return [`/api/admin/community/reports`] as const;
+};
+
+export const getAdminListCommunityReportsQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminListCommunityReports>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListCommunityReports>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAdminListCommunityReportsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof adminListCommunityReports>>
+  > = ({ signal }) => adminListCommunityReports({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminListCommunityReports>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AdminListCommunityReportsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminListCommunityReports>>
+>;
+export type AdminListCommunityReportsQueryError = ErrorType<unknown>;
+
+export function useAdminListCommunityReports<
+  TData = Awaited<ReturnType<typeof adminListCommunityReports>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListCommunityReports>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAdminListCommunityReportsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getAdminUpdateCommunityReportUrl = (id: number) => {
+  return `/api/admin/community/reports/${id}`;
+};
+
+export const adminUpdateCommunityReport = async (
+  id: number,
+  adminUpdateReportBody: AdminUpdateReportBody,
+  options?: RequestInit,
+): Promise<AdminCommunityReport> => {
+  return customFetch<AdminCommunityReport>(
+    getAdminUpdateCommunityReportUrl(id),
+    {
+      ...options,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(adminUpdateReportBody),
+    },
+  );
+};
+
+export const getAdminUpdateCommunityReportMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminUpdateCommunityReport>>,
+    TError,
+    { id: number; data: BodyType<AdminUpdateReportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminUpdateCommunityReport>>,
+  TError,
+  { id: number; data: BodyType<AdminUpdateReportBody> },
+  TContext
+> => {
+  const mutationKey = ["adminUpdateCommunityReport"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminUpdateCommunityReport>>,
+    { id: number; data: BodyType<AdminUpdateReportBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminUpdateCommunityReport(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminUpdateCommunityReportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminUpdateCommunityReport>>
+>;
+export type AdminUpdateCommunityReportMutationBody =
+  BodyType<AdminUpdateReportBody>;
+export type AdminUpdateCommunityReportMutationError = ErrorType<unknown>;
+
+export const useAdminUpdateCommunityReport = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminUpdateCommunityReport>>,
+    TError,
+    { id: number; data: BodyType<AdminUpdateReportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminUpdateCommunityReport>>,
+  TError,
+  { id: number; data: BodyType<AdminUpdateReportBody> },
+  TContext
+> => {
+  return useMutation(getAdminUpdateCommunityReportMutationOptions(options));
+};
+
+export const getAdminSetPostHiddenUrl = (id: number) => {
+  return `/api/admin/community/posts/${id}/hidden`;
+};
+
+export const adminSetPostHidden = async (
+  id: number,
+  adminSetHiddenBody: AdminSetHiddenBody,
+  options?: RequestInit,
+): Promise<SuccessMessage> => {
+  return customFetch<SuccessMessage>(getAdminSetPostHiddenUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(adminSetHiddenBody),
+  });
+};
+
+export const getAdminSetPostHiddenMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSetPostHidden>>,
+    TError,
+    { id: number; data: BodyType<AdminSetHiddenBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminSetPostHidden>>,
+  TError,
+  { id: number; data: BodyType<AdminSetHiddenBody> },
+  TContext
+> => {
+  const mutationKey = ["adminSetPostHidden"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminSetPostHidden>>,
+    { id: number; data: BodyType<AdminSetHiddenBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminSetPostHidden(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminSetPostHiddenMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminSetPostHidden>>
+>;
+export type AdminSetPostHiddenMutationBody = BodyType<AdminSetHiddenBody>;
+export type AdminSetPostHiddenMutationError = ErrorType<unknown>;
+
+export const useAdminSetPostHidden = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSetPostHidden>>,
+    TError,
+    { id: number; data: BodyType<AdminSetHiddenBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminSetPostHidden>>,
+  TError,
+  { id: number; data: BodyType<AdminSetHiddenBody> },
+  TContext
+> => {
+  return useMutation(getAdminSetPostHiddenMutationOptions(options));
+};
+
+export const getAdminSetCommentHiddenUrl = (id: number) => {
+  return `/api/admin/community/comments/${id}/hidden`;
+};
+
+export const adminSetCommentHidden = async (
+  id: number,
+  adminSetHiddenBody: AdminSetHiddenBody,
+  options?: RequestInit,
+): Promise<SuccessMessage> => {
+  return customFetch<SuccessMessage>(getAdminSetCommentHiddenUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(adminSetHiddenBody),
+  });
+};
+
+export const getAdminSetCommentHiddenMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSetCommentHidden>>,
+    TError,
+    { id: number; data: BodyType<AdminSetHiddenBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminSetCommentHidden>>,
+  TError,
+  { id: number; data: BodyType<AdminSetHiddenBody> },
+  TContext
+> => {
+  const mutationKey = ["adminSetCommentHidden"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminSetCommentHidden>>,
+    { id: number; data: BodyType<AdminSetHiddenBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminSetCommentHidden(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminSetCommentHiddenMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminSetCommentHidden>>
+>;
+export type AdminSetCommentHiddenMutationBody = BodyType<AdminSetHiddenBody>;
+export type AdminSetCommentHiddenMutationError = ErrorType<unknown>;
+
+export const useAdminSetCommentHidden = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSetCommentHidden>>,
+    TError,
+    { id: number; data: BodyType<AdminSetHiddenBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminSetCommentHidden>>,
+  TError,
+  { id: number; data: BodyType<AdminSetHiddenBody> },
+  TContext
+> => {
+  return useMutation(getAdminSetCommentHiddenMutationOptions(options));
+};
+
+export const getAdminSetUserBannedUrl = (userId: string) => {
+  return `/api/admin/community/users/${userId}/ban`;
+};
+
+export const adminSetUserBanned = async (
+  userId: string,
+  adminBanUserBody: AdminBanUserBody,
+  options?: RequestInit,
+): Promise<SuccessMessage> => {
+  return customFetch<SuccessMessage>(getAdminSetUserBannedUrl(userId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(adminBanUserBody),
+  });
+};
+
+export const getAdminSetUserBannedMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSetUserBanned>>,
+    TError,
+    { userId: string; data: BodyType<AdminBanUserBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminSetUserBanned>>,
+  TError,
+  { userId: string; data: BodyType<AdminBanUserBody> },
+  TContext
+> => {
+  const mutationKey = ["adminSetUserBanned"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminSetUserBanned>>,
+    { userId: string; data: BodyType<AdminBanUserBody> }
+  > = (props) => {
+    const { userId, data } = props ?? {};
+
+    return adminSetUserBanned(userId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminSetUserBannedMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminSetUserBanned>>
+>;
+export type AdminSetUserBannedMutationBody = BodyType<AdminBanUserBody>;
+export type AdminSetUserBannedMutationError = ErrorType<unknown>;
+
+export const useAdminSetUserBanned = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSetUserBanned>>,
+    TError,
+    { userId: string; data: BodyType<AdminBanUserBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminSetUserBanned>>,
+  TError,
+  { userId: string; data: BodyType<AdminBanUserBody> },
+  TContext
+> => {
+  return useMutation(getAdminSetUserBannedMutationOptions(options));
+};
+
+export const getAdminWarnUserUrl = (userId: string) => {
+  return `/api/admin/community/users/${userId}/warn`;
+};
+
+export const adminWarnUser = async (
+  userId: string,
+  adminWarnUserBody: AdminWarnUserBody,
+  options?: RequestInit,
+): Promise<SuccessMessage> => {
+  return customFetch<SuccessMessage>(getAdminWarnUserUrl(userId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(adminWarnUserBody),
+  });
+};
+
+export const getAdminWarnUserMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminWarnUser>>,
+    TError,
+    { userId: string; data: BodyType<AdminWarnUserBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminWarnUser>>,
+  TError,
+  { userId: string; data: BodyType<AdminWarnUserBody> },
+  TContext
+> => {
+  const mutationKey = ["adminWarnUser"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminWarnUser>>,
+    { userId: string; data: BodyType<AdminWarnUserBody> }
+  > = (props) => {
+    const { userId, data } = props ?? {};
+
+    return adminWarnUser(userId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminWarnUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminWarnUser>>
+>;
+export type AdminWarnUserMutationBody = BodyType<AdminWarnUserBody>;
+export type AdminWarnUserMutationError = ErrorType<unknown>;
+
+export const useAdminWarnUser = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminWarnUser>>,
+    TError,
+    { userId: string; data: BodyType<AdminWarnUserBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminWarnUser>>,
+  TError,
+  { userId: string; data: BodyType<AdminWarnUserBody> },
+  TContext
+> => {
+  return useMutation(getAdminWarnUserMutationOptions(options));
 };

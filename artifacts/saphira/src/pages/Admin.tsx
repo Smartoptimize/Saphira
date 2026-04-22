@@ -5,14 +5,20 @@ import {
   useAdminListUsers,
   useAdminListEvents, useAdminCreateEvent, useAdminUpdateEvent, useAdminDeleteEvent,
   useAdminListEventSuggestions, useAdminDecideEventSuggestion,
+  useAdminListCommunityReports, useAdminUpdateCommunityReport,
+  useAdminSetPostHidden, useAdminSetCommentHidden,
+  useAdminSetUserBanned, useAdminWarnUser,
+  getAdminListCommunityReportsQueryKey,
+  getAdminListUsersQueryKey,
 } from "@workspace/api-client-react";
 import { Card, Button, AnimatedSection, Badge, Input, Textarea, Label } from "@/components/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Users, Target, MessageSquare, Plus, Trash2, Shield, ShieldOff, CalendarHeart, Inbox, Power, PowerOff, Check, X, Pencil } from "lucide-react";
+import { Users, Target, MessageSquare, Plus, Trash2, Shield, ShieldOff, CalendarHeart, Inbox, Power, PowerOff, Check, X, Pencil, ShieldAlert, EyeOff, Eye, Ban as BanIcon, Megaphone } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
-type Tab = "challenges" | "events" | "suggestions" | "users";
+type Tab = "challenges" | "events" | "suggestions" | "users" | "moderation";
 
 const LAUNCH_CITIES = [
   "New York", "Los Angeles", "San Francisco", "Chicago",
@@ -48,7 +54,7 @@ export default function Admin() {
       </div>
 
       <div className="flex gap-2 border-b border-white/10 pb-1 flex-wrap">
-        {(["challenges", "events", "suggestions", "users"] as Tab[]).map(tab => (
+        {(["challenges", "events", "suggestions", "users", "moderation"] as Tab[]).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -66,9 +72,137 @@ export default function Admin() {
       {activeTab === "events" && <EventsTab />}
       {activeTab === "suggestions" && <SuggestionsTab />}
       {activeTab === "users" && <UsersTab />}
+      {activeTab === "moderation" && <ModerationTab />}
     </div>
   );
 }
+
+function ModerationTab() {
+  const { data: reports } = useAdminListCommunityReports();
+  const { data: users } = useAdminListUsers();
+  const updateReport = useAdminUpdateCommunityReport();
+  const hidePost = useAdminSetPostHidden();
+  const hideComment = useAdminSetCommentHidden();
+  const banUser = useAdminSetUserBanned();
+  const warnUser = useAdminWarnUser();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [warnTarget, setWarnTarget] = useState<{ id: string; name: string | null } | null>(null);
+  const [warnText, setWarnText] = useState("");
+
+  function refresh() {
+    queryClient.invalidateQueries({ queryKey: getAdminListCommunityReportsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getAdminListUsersQueryKey() });
+  }
+
+  function handleHide(report: any, hidden: boolean) {
+    const mutation = report.targetType === "post" ? hidePost : hideComment;
+    mutation.mutate({ id: report.targetId, data: { hidden, reason: hidden ? "Hidden by moderator" : undefined } }, {
+      onSuccess: () => { toast({ title: hidden ? "Hidden" : "Restored" }); refresh(); },
+    });
+  }
+
+  function handleStatus(reportId: number, status: "open" | "reviewed" | "resolved" | "dismissed") {
+    updateReport.mutate({ id: reportId, data: { status } }, {
+      onSuccess: () => { toast({ title: `Marked ${status}` }); refresh(); },
+    });
+  }
+
+  function handleBan(userId: string, banned: boolean) {
+    if (!confirm(banned ? "Ban this user from the community?" : "Unban this user?")) return;
+    banUser.mutate({ userId, data: { banned } }, {
+      onSuccess: () => { toast({ title: banned ? "Banned" : "Unbanned" }); refresh(); },
+    });
+  }
+
+  function submitWarning() {
+    if (!warnTarget) return;
+    warnUser.mutate({ userId: warnTarget.id, data: { warning: warnText.trim() } }, {
+      onSuccess: () => { toast({ title: "Warning sent" }); setWarnTarget(null); setWarnText(""); refresh(); },
+    });
+  }
+
+  return (
+    <AnimatedSection>
+      <div className="space-y-6">
+        <Card glass className="p-6">
+          <div className="flex items-center gap-3 mb-6">
+            <ShieldAlert className="w-5 h-5 text-amber-300" />
+            <h2 className="text-2xl font-bold">Moderation queue</h2>
+            <span className="text-sm text-muted-foreground">{reports?.filter(r => r.status === "open").length ?? 0} open</span>
+          </div>
+
+          {(!reports || reports.length === 0) ? (
+            <div className="text-center text-muted-foreground py-8">No reports yet.</div>
+          ) : (
+            <div className="space-y-3">
+              {reports.map(r => (
+                <div key={r.id} className="p-4 rounded-xl bg-white/5 border border-white/10" data-testid={`report-${r.id}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground mb-1">
+                        <Badge className="border-white/10 bg-white/5">{r.targetType}</Badge>
+                        <Badge className={cn("border", r.status === "open" ? "border-amber-500/40 text-amber-300 bg-amber-500/10" : "border-white/10 bg-white/5")}>{r.status}</Badge>
+                        <span>{new Date(r.createdAt).toLocaleString()}</span>
+                        {r.targetHidden && <Badge className="border-red-500/30 text-red-300 bg-red-500/10">hidden</Badge>}
+                      </div>
+                      <div className="text-sm font-medium mb-2">Reason: <span className="font-normal text-foreground/80">{r.reason}</span></div>
+                      <div className="text-xs text-muted-foreground mb-1">By {r.targetAuthorName || r.targetAuthorId || "unknown"}</div>
+                      {r.targetSnippet ? (
+                        <div className="text-sm bg-black/30 rounded-lg p-3 border border-white/5 whitespace-pre-wrap">{r.targetSnippet}</div>
+                      ) : (
+                        <div className="text-xs text-muted-foreground italic">[Target deleted]</div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {r.targetSnippet && (
+                      <Button size="sm" variant="outline" onClick={() => handleHide(r, !r.targetHidden)} data-testid={`hide-${r.id}`}>
+                        {r.targetHidden ? (<><Eye className="w-4 h-4 mr-1" /> Restore</>) : (<><EyeOff className="w-4 h-4 mr-1" /> Hide</>)}
+                      </Button>
+                    )}
+                    {r.targetAuthorId && (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => setWarnTarget({ id: r.targetAuthorId!, name: r.targetAuthorName })} data-testid={`warn-${r.id}`}>
+                          <Megaphone className="w-4 h-4 mr-1" /> Warn
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => handleBan(r.targetAuthorId!, true)} data-testid={`ban-${r.id}`}>
+                          <BanIcon className="w-4 h-4 mr-1" /> Ban
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => handleBan(r.targetAuthorId!, false)} data-testid={`unban-${r.id}`}>
+                          Unban
+                        </Button>
+                      </>
+                    )}
+                    <div className="ml-auto flex gap-2">
+                      {r.status !== "reviewed" && <Button size="sm" variant="ghost" onClick={() => handleStatus(r.id, "reviewed")}>Mark reviewed</Button>}
+                      {r.status !== "resolved" && <Button size="sm" variant="ghost" onClick={() => handleStatus(r.id, "resolved")}>Resolve</Button>}
+                      {r.status !== "dismissed" && <Button size="sm" variant="ghost" onClick={() => handleStatus(r.id, "dismissed")}>Dismiss</Button>}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Dialog open={!!warnTarget} onOpenChange={(o) => !o && setWarnTarget(null)}>
+          <DialogContent className="glass-card border-white/10">
+            <DialogHeader>
+              <DialogTitle>Warn {warnTarget?.name || "user"}</DialogTitle>
+            </DialogHeader>
+            <Textarea value={warnText} onChange={e => setWarnText(e.target.value)} maxLength={500} placeholder="Warning message…" data-testid="warn-input" />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="ghost" onClick={() => setWarnTarget(null)}>Cancel</Button>
+              <Button onClick={submitWarning} disabled={!warnText.trim()} data-testid="warn-submit">Send warning</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </AnimatedSection>
+  );
+}
+
 
 function ChallengesTab() {
   const { data: challenges } = useAdminListChallenges();

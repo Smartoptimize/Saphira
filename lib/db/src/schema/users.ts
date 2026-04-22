@@ -20,6 +20,8 @@ export const usersTable = pgTable("users", {
   onboardingComplete: boolean("onboarding_complete").notNull().default(false),
   isAdmin: boolean("is_admin").notNull().default(false),
   leaderboardOptOut: boolean("leaderboard_opt_out").notNull().default(false),
+  bannedAt: timestamp("banned_at", { withTimezone: true }),
+  warning: text("warning"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => [

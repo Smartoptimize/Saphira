@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 import { 
   Sparkles, Compass, Target, CalendarHeart,
   Crown, Users, MapPin, Trophy, Store, 
-  HeartHandshake, Settings, Menu, X, LogOut
+  HeartHandshake, Settings, Menu, X, LogOut, Bell
 } from "lucide-react";
-import { UserProfile } from "@workspace/api-client-react";
+import { UserProfile, useListNotifications } from "@workspace/api-client-react";
 import { useAuth } from "@workspace/replit-auth-web";
 
 const NAV_ITEMS = [
@@ -16,13 +16,14 @@ const NAV_ITEMS = [
   { name: "Challenges", href: "/challenges", icon: Target },
   { name: "Events", href: "/events", icon: CalendarHeart },
   { name: "Leaderboards", href: "/leaderboards", icon: Trophy },
+  { name: "Inner Circle", href: "/community", icon: Users },
+  { name: "Notifications", href: "/notifications", icon: Bell },
   { name: "My Archetype", href: "/archetype", icon: Crown },
   { name: "Profile", href: "/profile", icon: Settings },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
 const COMING_SOON_ITEMS = [
-  { name: "Community", href: "/community", icon: Users },
   { name: "City Hunts", href: "/hunts", icon: MapPin },
   { name: "Rewards Store", href: "/store", icon: Store },
   { name: "Match Insight", href: "/match-insight", icon: HeartHandshake },
@@ -32,6 +33,8 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
   const [location] = useLocation();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const { logout } = useAuth();
+  const { data: notifications } = useListNotifications();
+  const unreadCount = notifications?.filter((n) => !n.read).length ?? 0;
 
   const closeMobile = () => setIsMobileOpen(false);
 
@@ -49,7 +52,10 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
                 : "text-foreground/70 hover:bg-white/5 hover:text-foreground"
             )}>
               <item.icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", isActive ? "text-primary" : "text-muted-foreground")} />
-              <span className="font-medium">{item.name}</span>
+              <span className="font-medium flex-1">{item.name}</span>
+              {item.name === "Notifications" && unreadCount > 0 && (
+                <span data-testid="notif-badge" className="text-xs bg-primary text-primary-foreground rounded-full px-2 py-0.5 font-bold">{unreadCount}</span>
+              )}
             </Link>
           );
         })}

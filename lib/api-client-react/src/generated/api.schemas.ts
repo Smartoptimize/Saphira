@@ -408,6 +408,219 @@ export interface AdminFlagLeaderboardBody {
   flagged: boolean;
 }
 
+export interface PostAuthor {
+  id: string;
+  /** @nullable */
+  name: string | null;
+  /** @nullable */
+  archetypeId: number | null;
+  /** @nullable */
+  archetypeName: string | null;
+  /** @nullable */
+  city: string | null;
+  level: number;
+}
+
+export interface ReactionCounts {
+  cheers: number;
+  feel_that: number;
+  go_on: number;
+}
+
+export type CommunityPostCategory =
+  (typeof CommunityPostCategory)[keyof typeof CommunityPostCategory];
+
+export const CommunityPostCategory = {
+  wins: "wins",
+  advice: "advice",
+  reflection: "reflection",
+  field_report: "field_report",
+} as const;
+
+export type CommunityPostVisibility =
+  (typeof CommunityPostVisibility)[keyof typeof CommunityPostVisibility];
+
+export const CommunityPostVisibility = {
+  inner_circle: "inner_circle",
+  just_saphira: "just_saphira",
+} as const;
+
+export interface CommunityPost {
+  id: number;
+  userId: string;
+  category: CommunityPostCategory;
+  visibility: CommunityPostVisibility;
+  content: string;
+  /** @nullable */
+  imageUrl: string | null;
+  hidden: boolean;
+  createdAt: string;
+  author: PostAuthor;
+  reactionCounts: ReactionCounts;
+  userReactions: string[];
+  commentCount: number;
+}
+
+export type CreateCommunityPostBodyCategory =
+  (typeof CreateCommunityPostBodyCategory)[keyof typeof CreateCommunityPostBodyCategory];
+
+export const CreateCommunityPostBodyCategory = {
+  wins: "wins",
+  advice: "advice",
+  reflection: "reflection",
+  field_report: "field_report",
+} as const;
+
+export type CreateCommunityPostBodyVisibility =
+  (typeof CreateCommunityPostBodyVisibility)[keyof typeof CreateCommunityPostBodyVisibility];
+
+export const CreateCommunityPostBodyVisibility = {
+  inner_circle: "inner_circle",
+  just_saphira: "just_saphira",
+} as const;
+
+export interface CreateCommunityPostBody {
+  category: CreateCommunityPostBodyCategory;
+  visibility: CreateCommunityPostBodyVisibility;
+  /**
+   * @minLength 1
+   * @maxLength 4000
+   */
+  content: string;
+  imageUrl?: string;
+}
+
+export interface CommunityComment {
+  id: number;
+  postId: number;
+  userId: string;
+  content: string;
+  hidden: boolean;
+  createdAt: string;
+  author: PostAuthor;
+}
+
+export interface CreateCommunityCommentBody {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  content: string;
+}
+
+export type ReactionToggleBodyType =
+  (typeof ReactionToggleBodyType)[keyof typeof ReactionToggleBodyType];
+
+export const ReactionToggleBodyType = {
+  cheers: "cheers",
+  feel_that: "feel_that",
+  go_on: "go_on",
+} as const;
+
+export interface ReactionToggleBody {
+  type: ReactionToggleBodyType;
+}
+
+export type CreateCommunityReportBodyTargetType =
+  (typeof CreateCommunityReportBodyTargetType)[keyof typeof CreateCommunityReportBodyTargetType];
+
+export const CreateCommunityReportBodyTargetType = {
+  post: "post",
+  comment: "comment",
+} as const;
+
+export interface CreateCommunityReportBody {
+  targetType: CreateCommunityReportBodyTargetType;
+  targetId: number;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  reason: string;
+}
+
+export interface CreateUserBlockBody {
+  userId: string;
+}
+
+export interface PublicProfile {
+  id: string;
+  /** @nullable */
+  name: string | null;
+  /** @nullable */
+  archetypeId: number | null;
+  /** @nullable */
+  archetypeName: string | null;
+  /** @nullable */
+  city: string | null;
+  level: number;
+  totalPoints: number;
+  recentPosts: CommunityPost[];
+}
+
+export interface UserNotification {
+  id: number;
+  type: string;
+  /** @nullable */
+  postId: number | null;
+  /** @nullable */
+  commentId: number | null;
+  /** @nullable */
+  actorId: string | null;
+  /** @nullable */
+  actorName: string | null;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface MarkNotificationsReadBody {
+  ids?: number[];
+}
+
+export interface AdminCommunityReport {
+  id: number;
+  reporterId: string;
+  targetType: string;
+  targetId: number;
+  reason: string;
+  status: string;
+  createdAt: string;
+  /** @nullable */
+  targetSnippet: string | null;
+  /** @nullable */
+  targetAuthorId: string | null;
+  /** @nullable */
+  targetAuthorName: string | null;
+  targetHidden: boolean;
+}
+
+export type AdminUpdateReportBodyStatus =
+  (typeof AdminUpdateReportBodyStatus)[keyof typeof AdminUpdateReportBodyStatus];
+
+export const AdminUpdateReportBodyStatus = {
+  open: "open",
+  reviewed: "reviewed",
+  resolved: "resolved",
+  dismissed: "dismissed",
+} as const;
+
+export interface AdminUpdateReportBody {
+  status: AdminUpdateReportBodyStatus;
+}
+
+export interface AdminSetHiddenBody {
+  hidden: boolean;
+  reason?: string;
+}
+
+export interface AdminBanUserBody {
+  banned: boolean;
+}
+
+export interface AdminWarnUserBody {
+  warning: string;
+}
+
 /**
  * Opaque session token — `Bearer <sid>`.
  */
@@ -467,4 +680,9 @@ export type SendOpenaiVoiceMessageBody = {
 export type TextToSpeechBody = {
   /** Text to synthesize (max 2000 characters) */
   text: string;
+};
+
+export type ListCommunityPostsParams = {
+  category?: string;
+  userId?: string;
 };

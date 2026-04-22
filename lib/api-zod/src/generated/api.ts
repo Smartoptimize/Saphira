@@ -853,3 +853,329 @@ export const AdminFlagLeaderboardEntryBody = zod.object({
 export const AdminFlagLeaderboardEntryResponse = zod.object({
   message: zod.string(),
 });
+
+/**
+ * @summary List community posts visible to current user
+ */
+export const ListCommunityPostsQueryParams = zod.object({
+  category: zod.coerce.string().optional(),
+  userId: zod.coerce.string().optional(),
+});
+
+export const ListCommunityPostsResponseItem = zod.object({
+  id: zod.number(),
+  userId: zod.string(),
+  category: zod.enum(["wins", "advice", "reflection", "field_report"]),
+  visibility: zod.enum(["inner_circle", "just_saphira"]),
+  content: zod.string(),
+  imageUrl: zod.string().nullable(),
+  hidden: zod.boolean(),
+  createdAt: zod.string().datetime({}),
+  author: zod.object({
+    id: zod.string(),
+    name: zod.string().nullable(),
+    archetypeId: zod.number().nullable(),
+    archetypeName: zod.string().nullable(),
+    city: zod.string().nullable(),
+    level: zod.number(),
+  }),
+  reactionCounts: zod.object({
+    cheers: zod.number(),
+    feel_that: zod.number(),
+    go_on: zod.number(),
+  }),
+  userReactions: zod.array(zod.string()),
+  commentCount: zod.number(),
+});
+export const ListCommunityPostsResponse = zod.array(
+  ListCommunityPostsResponseItem,
+);
+
+/**
+ * @summary Create a community post
+ */
+export const createCommunityPostBodyContentMax = 4000;
+
+export const CreateCommunityPostBody = zod.object({
+  category: zod.enum(["wins", "advice", "reflection", "field_report"]),
+  visibility: zod.enum(["inner_circle", "just_saphira"]),
+  content: zod.string().min(1).max(createCommunityPostBodyContentMax),
+  imageUrl: zod.string().optional(),
+});
+
+export const GetCommunityPostParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetCommunityPostResponse = zod.object({
+  id: zod.number(),
+  userId: zod.string(),
+  category: zod.enum(["wins", "advice", "reflection", "field_report"]),
+  visibility: zod.enum(["inner_circle", "just_saphira"]),
+  content: zod.string(),
+  imageUrl: zod.string().nullable(),
+  hidden: zod.boolean(),
+  createdAt: zod.string().datetime({}),
+  author: zod.object({
+    id: zod.string(),
+    name: zod.string().nullable(),
+    archetypeId: zod.number().nullable(),
+    archetypeName: zod.string().nullable(),
+    city: zod.string().nullable(),
+    level: zod.number(),
+  }),
+  reactionCounts: zod.object({
+    cheers: zod.number(),
+    feel_that: zod.number(),
+    go_on: zod.number(),
+  }),
+  userReactions: zod.array(zod.string()),
+  commentCount: zod.number(),
+});
+
+export const DeleteCommunityPostParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListCommunityCommentsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListCommunityCommentsResponseItem = zod.object({
+  id: zod.number(),
+  postId: zod.number(),
+  userId: zod.string(),
+  content: zod.string(),
+  hidden: zod.boolean(),
+  createdAt: zod.string().datetime({}),
+  author: zod.object({
+    id: zod.string(),
+    name: zod.string().nullable(),
+    archetypeId: zod.number().nullable(),
+    archetypeName: zod.string().nullable(),
+    city: zod.string().nullable(),
+    level: zod.number(),
+  }),
+});
+export const ListCommunityCommentsResponse = zod.array(
+  ListCommunityCommentsResponseItem,
+);
+
+export const CreateCommunityCommentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const createCommunityCommentBodyContentMax = 2000;
+
+export const CreateCommunityCommentBody = zod.object({
+  content: zod.string().min(1).max(createCommunityCommentBodyContentMax),
+});
+
+export const DeleteCommunityCommentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ToggleCommunityReactionParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ToggleCommunityReactionBody = zod.object({
+  type: zod.enum(["cheers", "feel_that", "go_on"]),
+});
+
+export const ToggleCommunityReactionResponse = zod.object({
+  id: zod.number(),
+  userId: zod.string(),
+  category: zod.enum(["wins", "advice", "reflection", "field_report"]),
+  visibility: zod.enum(["inner_circle", "just_saphira"]),
+  content: zod.string(),
+  imageUrl: zod.string().nullable(),
+  hidden: zod.boolean(),
+  createdAt: zod.string().datetime({}),
+  author: zod.object({
+    id: zod.string(),
+    name: zod.string().nullable(),
+    archetypeId: zod.number().nullable(),
+    archetypeName: zod.string().nullable(),
+    city: zod.string().nullable(),
+    level: zod.number(),
+  }),
+  reactionCounts: zod.object({
+    cheers: zod.number(),
+    feel_that: zod.number(),
+    go_on: zod.number(),
+  }),
+  userReactions: zod.array(zod.string()),
+  commentCount: zod.number(),
+});
+
+export const createCommunityReportBodyReasonMax = 500;
+
+export const CreateCommunityReportBody = zod.object({
+  targetType: zod.enum(["post", "comment"]),
+  targetId: zod.number(),
+  reason: zod.string().min(1).max(createCommunityReportBodyReasonMax),
+});
+
+export const ListUserBlocksResponseItem = zod.string();
+export const ListUserBlocksResponse = zod.array(ListUserBlocksResponseItem);
+
+export const CreateUserBlockBody = zod.object({
+  userId: zod.string(),
+});
+
+export const DeleteUserBlockParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetPublicProfileParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetPublicProfileResponse = zod.object({
+  id: zod.string(),
+  name: zod.string().nullable(),
+  archetypeId: zod.number().nullable(),
+  archetypeName: zod.string().nullable(),
+  city: zod.string().nullable(),
+  level: zod.number(),
+  totalPoints: zod.number(),
+  recentPosts: zod.array(
+    zod.object({
+      id: zod.number(),
+      userId: zod.string(),
+      category: zod.enum(["wins", "advice", "reflection", "field_report"]),
+      visibility: zod.enum(["inner_circle", "just_saphira"]),
+      content: zod.string(),
+      imageUrl: zod.string().nullable(),
+      hidden: zod.boolean(),
+      createdAt: zod.string().datetime({}),
+      author: zod.object({
+        id: zod.string(),
+        name: zod.string().nullable(),
+        archetypeId: zod.number().nullable(),
+        archetypeName: zod.string().nullable(),
+        city: zod.string().nullable(),
+        level: zod.number(),
+      }),
+      reactionCounts: zod.object({
+        cheers: zod.number(),
+        feel_that: zod.number(),
+        go_on: zod.number(),
+      }),
+      userReactions: zod.array(zod.string()),
+      commentCount: zod.number(),
+    }),
+  ),
+});
+
+export const ListNotificationsResponseItem = zod.object({
+  id: zod.number(),
+  type: zod.string(),
+  postId: zod.number().nullable(),
+  commentId: zod.number().nullable(),
+  actorId: zod.string().nullable(),
+  actorName: zod.string().nullable(),
+  read: zod.boolean(),
+  createdAt: zod.string().datetime({}),
+});
+export const ListNotificationsResponse = zod.array(
+  ListNotificationsResponseItem,
+);
+
+export const MarkNotificationsReadBody = zod.object({
+  ids: zod.array(zod.number()).optional(),
+});
+
+export const MarkNotificationsReadResponse = zod.object({
+  message: zod.string(),
+});
+
+export const AdminListCommunityReportsResponseItem = zod.object({
+  id: zod.number(),
+  reporterId: zod.string(),
+  targetType: zod.string(),
+  targetId: zod.number(),
+  reason: zod.string(),
+  status: zod.string(),
+  createdAt: zod.string().datetime({}),
+  targetSnippet: zod.string().nullable(),
+  targetAuthorId: zod.string().nullable(),
+  targetAuthorName: zod.string().nullable(),
+  targetHidden: zod.boolean(),
+});
+export const AdminListCommunityReportsResponse = zod.array(
+  AdminListCommunityReportsResponseItem,
+);
+
+export const AdminUpdateCommunityReportParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AdminUpdateCommunityReportBody = zod.object({
+  status: zod.enum(["open", "reviewed", "resolved", "dismissed"]),
+});
+
+export const AdminUpdateCommunityReportResponse = zod.object({
+  id: zod.number(),
+  reporterId: zod.string(),
+  targetType: zod.string(),
+  targetId: zod.number(),
+  reason: zod.string(),
+  status: zod.string(),
+  createdAt: zod.string().datetime({}),
+  targetSnippet: zod.string().nullable(),
+  targetAuthorId: zod.string().nullable(),
+  targetAuthorName: zod.string().nullable(),
+  targetHidden: zod.boolean(),
+});
+
+export const AdminSetPostHiddenParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AdminSetPostHiddenBody = zod.object({
+  hidden: zod.boolean(),
+  reason: zod.string().optional(),
+});
+
+export const AdminSetPostHiddenResponse = zod.object({
+  message: zod.string(),
+});
+
+export const AdminSetCommentHiddenParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AdminSetCommentHiddenBody = zod.object({
+  hidden: zod.boolean(),
+  reason: zod.string().optional(),
+});
+
+export const AdminSetCommentHiddenResponse = zod.object({
+  message: zod.string(),
+});
+
+export const AdminSetUserBannedParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const AdminSetUserBannedBody = zod.object({
+  banned: zod.boolean(),
+});
+
+export const AdminSetUserBannedResponse = zod.object({
+  message: zod.string(),
+});
+
+export const AdminWarnUserParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const AdminWarnUserBody = zod.object({
+  warning: zod.string(),
+});
+
+export const AdminWarnUserResponse = zod.object({
+  message: zod.string(),
+});

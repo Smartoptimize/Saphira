@@ -20,6 +20,10 @@ import Events from "@/pages/Events";
 import Profile from "@/pages/Profile";
 import Admin from "@/pages/Admin";
 import ComingSoon from "@/pages/ComingSoon";
+import Community from "@/pages/Community";
+import CommunityPost from "@/pages/CommunityPost";
+import PublicProfile from "@/pages/PublicProfile";
+import Notifications from "@/pages/Notifications";
 import Privacy from "@/pages/Privacy";
 import Terms from "@/pages/Terms";
 import Settings from "@/pages/Settings";
@@ -85,8 +89,13 @@ function AuthGuard() {
         
         <Route path="/leaderboards" component={Leaderboards} />
 
+        {/* Inner Circle Community */}
+        <Route path="/community" component={Community} />
+        <Route path="/community/:id" component={CommunityPost} />
+        <Route path="/u/:userId" component={PublicProfile} />
+        <Route path="/notifications" component={Notifications} />
+
         {/* Coming Soon Features */}
-        <Route path="/community" component={ComingSoon} />
         <Route path="/hunts" component={ComingSoon} />
         <Route path="/store" component={ComingSoon} />
         <Route path="/match-insight" component={ComingSoon} />

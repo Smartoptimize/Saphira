@@ -32,6 +32,10 @@ tags:
     description: Admin dashboard operations
   - name: leaderboard
     description: Local and global leaderboards
+  - name: community
+    description: Inner Circle community operations
+  - name: notifications
+    description: User notifications
 paths:
   /healthz:
     get:
@@ -992,6 +996,429 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
+  /community/posts:
+    get:
+      operationId: listCommunityPosts
+      tags: [community]
+      summary: List community posts visible to current user
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CommunityPost"
+    post:
+      operationId: createCommunityPost
+      tags: [community]
+      summary: Create a community post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommunityPostBody"
+      responses:
+        "201":
+          description: Created post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityPost"
+        "400":
+          description: Invalid or moderated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /community/posts/{id}:
+    get:
+      operationId: getCommunityPost
+      tags: [community]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Post detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityPost"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteCommunityPost
+      tags: [community]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /community/posts/{id}/comments:
+    get:
+      operationId: listCommunityComments
+      tags: [community]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CommunityComment"
+    post:
+      operationId: createCommunityComment
+      tags: [community]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommunityCommentBody"
+      responses:
+        "201":
+          description: Created comment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityComment"
+        "400":
+          description: Invalid or moderated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /community/comments/{id}:
+    delete:
+      operationId: deleteCommunityComment
+      tags: [community]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /community/posts/{id}/reactions:
+    post:
+      operationId: toggleCommunityReaction
+      tags: [community]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReactionToggleBody"
+      responses:
+        "200":
+          description: Updated reactions for the post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityPost"
+
+  /community/reports:
+    post:
+      operationId: createCommunityReport
+      tags: [community]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommunityReportBody"
+      responses:
+        "201":
+          description: Reported
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+
+  /community/blocks:
+    get:
+      operationId: listUserBlocks
+      tags: [community]
+      responses:
+        "200":
+          description: List of blocked user ids
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+    post:
+      operationId: createUserBlock
+      tags: [community]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserBlockBody"
+      responses:
+        "201":
+          description: Blocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+
+  /community/blocks/{userId}:
+    delete:
+      operationId: deleteUserBlock
+      tags: [community]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Unblocked
+
+  /community/users/{userId}:
+    get:
+      operationId: getPublicProfile
+      tags: [community]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicProfile"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      responses:
+        "200":
+          description: User notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserNotification"
+
+  /notifications/read:
+    post:
+      operationId: markNotificationsRead
+      tags: [notifications]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkNotificationsReadBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+
+  /admin/community/reports:
+    get:
+      operationId: adminListCommunityReports
+      tags: [admin]
+      responses:
+        "200":
+          description: All moderation reports with target snippet
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminCommunityReport"
+
+  /admin/community/reports/{id}:
+    patch:
+      operationId: adminUpdateCommunityReport
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateReportBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCommunityReport"
+
+  /admin/community/posts/{id}/hidden:
+    post:
+      operationId: adminSetPostHidden
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminSetHiddenBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+
+  /admin/community/comments/{id}/hidden:
+    post:
+      operationId: adminSetCommentHidden
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminSetHiddenBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+
+  /admin/community/users/{userId}/ban:
+    post:
+      operationId: adminSetUserBanned
+      tags: [admin]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminBanUserBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+
+  /admin/community/users/{userId}/warn:
+    post:
+      operationId: adminWarnUser
+      tags: [admin]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminWarnUserBody"
+      responses:
+        "200":
+          description: Warned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+
 components:
   parameters:
     AuthorizationSessionHeader:
@@ -1672,3 +2099,252 @@ components:
       properties:
         flagged:
           type: boolean
+
+    PostAuthor:
+      type: object
+      required: [id, name, archetypeId, archetypeName, city, level]
+      properties:
+        id:
+          type: string
+        name:
+          type: [string, 'null']
+        archetypeId:
+          type: [integer, 'null']
+        archetypeName:
+          type: [string, 'null']
+        city:
+          type: [string, 'null']
+        level:
+          type: integer
+
+    ReactionCounts:
+      type: object
+      required: [cheers, feel_that, go_on]
+      properties:
+        cheers:
+          type: integer
+        feel_that:
+          type: integer
+        go_on:
+          type: integer
+
+    CommunityPost:
+      type: object
+      required: [id, userId, category, visibility, content, imageUrl, hidden, createdAt, author, reactionCounts, userReactions, commentCount]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        category:
+          type: string
+          enum: [wins, advice, reflection, field_report]
+        visibility:
+          type: string
+          enum: [inner_circle, just_saphira]
+        content:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+        hidden:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        author:
+          $ref: "#/components/schemas/PostAuthor"
+        reactionCounts:
+          $ref: "#/components/schemas/ReactionCounts"
+        userReactions:
+          type: array
+          items:
+            type: string
+        commentCount:
+          type: integer
+
+    CreateCommunityPostBody:
+      type: object
+      required: [category, visibility, content]
+      properties:
+        category:
+          type: string
+          enum: [wins, advice, reflection, field_report]
+        visibility:
+          type: string
+          enum: [inner_circle, just_saphira]
+        content:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        imageUrl:
+          type: string
+
+    CommunityComment:
+      type: object
+      required: [id, postId, userId, content, hidden, createdAt, author]
+      properties:
+        id:
+          type: integer
+        postId:
+          type: integer
+        userId:
+          type: string
+        content:
+          type: string
+        hidden:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        author:
+          $ref: "#/components/schemas/PostAuthor"
+
+    CreateCommunityCommentBody:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    ReactionToggleBody:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [cheers, feel_that, go_on]
+
+    CreateCommunityReportBody:
+      type: object
+      required: [targetType, targetId, reason]
+      properties:
+        targetType:
+          type: string
+          enum: [post, comment]
+        targetId:
+          type: integer
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+
+    CreateUserBlockBody:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+
+    PublicProfile:
+      type: object
+      required: [id, name, archetypeId, archetypeName, city, level, totalPoints, recentPosts]
+      properties:
+        id:
+          type: string
+        name:
+          type: [string, 'null']
+        archetypeId:
+          type: [integer, 'null']
+        archetypeName:
+          type: [string, 'null']
+        city:
+          type: [string, 'null']
+        level:
+          type: integer
+        totalPoints:
+          type: integer
+        recentPosts:
+          type: array
+          items:
+            $ref: "#/components/schemas/CommunityPost"
+
+    UserNotification:
+      type: object
+      required: [id, type, postId, commentId, actorId, actorName, read, createdAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        postId:
+          type: [integer, 'null']
+        commentId:
+          type: [integer, 'null']
+        actorId:
+          type: [string, 'null']
+        actorName:
+          type: [string, 'null']
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    MarkNotificationsReadBody:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+
+    AdminCommunityReport:
+      type: object
+      required: [id, reporterId, targetType, targetId, reason, status, createdAt, targetSnippet, targetAuthorId, targetAuthorName, targetHidden]
+      properties:
+        id:
+          type: integer
+        reporterId:
+          type: string
+        targetType:
+          type: string
+        targetId:
+          type: integer
+        reason:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        targetSnippet:
+          type: [string, 'null']
+        targetAuthorId:
+          type: [string, 'null']
+        targetAuthorName:
+          type: [string, 'null']
+        targetHidden:
+          type: boolean
+
+    AdminUpdateReportBody:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [open, reviewed, resolved, dismissed]
+
+    AdminSetHiddenBody:
+      type: object
+      required: [hidden]
+      properties:
+        hidden:
+          type: boolean
+        reason:
+          type: string
+
+    AdminBanUserBody:
+      type: object
+      required: [banned]
+      properties:
+        banned:
+          type: boolean
+
+    AdminWarnUserBody:
+      type: object
+      required: [warning]
+      properties:
+        warning:
+          type: string

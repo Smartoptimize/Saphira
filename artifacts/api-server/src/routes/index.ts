@@ -13,6 +13,7 @@ import adminRouter from "./admin";
 import accountRouter from "./account";
 import reportsRouter from "./reports";
 import leaderboardRouter from "./leaderboard";
+import communityRouter from "./community";
 
 const router: IRouter = Router();
 
@@ -30,5 +31,6 @@ router.use(adminRouter);
 router.use(accountRouter);
 router.use(reportsRouter);
 router.use(leaderboardRouter);
+router.use(communityRouter);
 
 export default router;
