@@ -1,10 +1,14 @@
 import { Router, type IRouter } from "express";
-import { randomBytes } from "crypto";
 import { eq } from "drizzle-orm";
 import { db, usersTable, archetypesTable, conversationsTable, messagesTable } from "@workspace/db";
 import agoraToken from "agora-token";
 const { RtcTokenBuilder, RtcRole } = agoraToken;
 import { SAPHIRA_SYSTEM_PROMPT, getSaphiraModePrompt } from "../lib/saphiraPrompt";
+import { getLlmProxySecret } from "../lib/env";
+import { agoraLimiter } from "../middlewares/rateLimits";
+import { startAgoraSweeper } from "../lib/agoraSweeper";
+import { trackEvent } from "../lib/analytics";
+import { HttpError } from "../middlewares/errorHandler";
 
 const router: IRouter = Router();
 
@@ -23,12 +27,13 @@ function getPublicDomain(): string {
 }
 const PUBLIC_DOMAIN = getPublicDomain();
 
-const LLM_PROXY_SECRET = randomBytes(32).toString("hex");
+const LLM_PROXY_SECRET = getLlmProxySecret();
 
 interface ActiveSession {
   agentId: string;
   channelName: string;
   userId: string;
+  lastActivity: number;
 }
 const activeAgents = new Map<number, ActiveSession>();
 
@@ -40,28 +45,22 @@ function requireAuth(req: Express.Request, res: import("express").Response): boo
   return true;
 }
 
-function validateAgoraTokenConfig(res: import("express").Response): boolean {
+function validateAgoraTokenConfig(): void {
   if (!AGORA_APP_ID || !AGORA_APP_CERTIFICATE) {
-    res.status(500).json({ error: "Agora credentials not configured" });
-    return false;
+    throw new HttpError(500, "Agora credentials not configured");
   }
-  return true;
 }
 
-function validateAgoraAgentConfig(res: import("express").Response): boolean {
+function validateAgoraAgentConfig(): void {
   if (!AGORA_APP_ID || !AGORA_APP_CERTIFICATE || !AGORA_API_KEY || !AGORA_API_SECRET) {
-    res.status(500).json({ error: "Agora credentials not configured" });
-    return false;
+    throw new HttpError(500, "Agora credentials not configured");
   }
   if (!OPENAI_BASE_URL || !OPENAI_API_KEY) {
-    res.status(500).json({ error: "LLM credentials not configured" });
-    return false;
+    throw new HttpError(500, "LLM credentials not configured");
   }
   if (!PUBLIC_DOMAIN) {
-    res.status(500).json({ error: "Public domain not configured" });
-    return false;
+    throw new HttpError(500, "Public domain not configured");
   }
-  return true;
 }
 
 function generateChannelName(conversationId: number, userId: string): string {
@@ -87,16 +86,29 @@ async function stopAgoraAgent(agentId: string): Promise<void> {
   );
 }
 
+// Start the background sweeper that stops idle agents.
+startAgoraSweeper(activeAgents, stopAgoraAgent);
+
 router.post("/agora/llm-proxy/chat/completions", async (req, res): Promise<void> => {
   console.log("[LLM Proxy] Received request, stream:", req.body?.stream, "messages count:", req.body?.messages?.length);
   const authHeader = req.headers.authorization;
   if (!authHeader || authHeader !== `Bearer ${LLM_PROXY_SECRET}`) {
-    console.log("[LLM Proxy] Auth failed. Expected secret length:", LLM_PROXY_SECRET.length, "Got header:", authHeader?.substring(0, 15));
+    console.log("[LLM Proxy] Auth failed: missing or invalid Authorization header");
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
 
   console.log("[LLM Proxy] Auth OK, forwarding to upstream...");
+
+  // Touch the active session so the sweeper sees genuine activity, not just session age.
+  const convoIdRaw = req.query?.conversationId;
+  if (convoIdRaw) {
+    const convoId = parseInt(String(convoIdRaw), 10);
+    if (!Number.isNaN(convoId)) {
+      const session = activeAgents.get(convoId);
+      if (session) session.lastActivity = Date.now();
+    }
+  }
 
   try {
     const upstreamUrl = OPENAI_BASE_URL.replace(/\/$/, "") + "/chat/completions";
@@ -145,9 +157,9 @@ router.post("/agora/llm-proxy/chat/completions", async (req, res): Promise<void>
   }
 });
 
-router.post("/agora/token", async (req, res): Promise<void> => {
+router.post("/agora/token", agoraLimiter, async (req, res): Promise<void> => {
   if (!requireAuth(req, res)) return;
-  if (!validateAgoraTokenConfig(res)) return;
+  validateAgoraTokenConfig();
 
   const { conversationId, uid } = req.body;
   if (!conversationId || uid === undefined) {
@@ -182,9 +194,9 @@ router.post("/agora/token", async (req, res): Promise<void> => {
   res.json({ token, appId: AGORA_APP_ID, uid, channelName });
 });
 
-router.post("/agora/agent/start", async (req, res): Promise<void> => {
+router.post("/agora/agent/start", agoraLimiter, async (req, res): Promise<void> => {
   if (!requireAuth(req, res)) return;
-  if (!validateAgoraAgentConfig(res)) return;
+  validateAgoraAgentConfig();
 
   const { conversationId } = req.body;
   if (!conversationId) {
@@ -251,11 +263,11 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
       privilegeExpireTime
     );
 
-    const llmProxyUrl = `https://${PUBLIC_DOMAIN}/api/agora/llm-proxy/chat/completions`;
+    const llmProxyUrl = `https://${PUBLIC_DOMAIN}/api/agora/llm-proxy/chat/completions?conversationId=${conversationId}`;
     const elevenLabsKey = process.env.ELEVENLABS_API_KEY || "";
-    console.log("[Agent Start] LLM proxy URL:", llmProxyUrl);
-    console.log("[Agent Start] ElevenLabs key present:", !!elevenLabsKey, "length:", elevenLabsKey.length, "prefix:", elevenLabsKey.substring(0, 5));
-    console.log("[Agent Start] LLM proxy secret length:", LLM_PROXY_SECRET.length);
+    console.log("[Agent Start] LLM proxy URL host:", new URL(llmProxyUrl).host);
+    console.log("[Agent Start] ElevenLabs key present:", !!elevenLabsKey);
+    console.log("[Agent Start] LLM proxy secret present:", !!LLM_PROXY_SECRET);
 
     const agentConfig = {
       name: `saphira-${conversationId}-${uniqueSuffix}`,
@@ -361,7 +373,10 @@ router.post("/agora/agent/start", async (req, res): Promise<void> => {
       agentId,
       channelName,
       userId: req.user!.id,
+      lastActivity: Date.now(),
     });
+
+    trackEvent(req.user!.id, "voice_session_started", { conversationId, mode });
 
     res.json({ agentId, channelName, greeting });
   } catch (error: unknown) {
@@ -401,6 +416,8 @@ router.post("/agora/agent/stop", async (req, res): Promise<void> => {
     }
     activeAgents.delete(conversationId);
   }
+
+  trackEvent(req.user!.id, "voice_session_ended", { conversationId });
 
   if (transcriptMessages && Array.isArray(transcriptMessages) && transcriptMessages.length > 0) {
     const dbMessages = transcriptMessages

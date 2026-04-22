@@ -87,6 +87,38 @@ router.delete("/admin/challenges/:id", requireAdmin, async (req, res): Promise<v
   res.sendStatus(204);
 });
 
+router.get("/admin/reports", requireAdmin, async (_req, res): Promise<void> => {
+  const { coachReportsTable } = await import("@workspace/db");
+  const { desc } = await import("drizzle-orm");
+  const rows = await db.select().from(coachReportsTable).orderBy(desc(coachReportsTable.createdAt)).limit(200);
+  res.json(rows.map((r) => ({
+    id: r.id,
+    userId: r.userId,
+    conversationId: r.conversationId,
+    reason: r.reason,
+    details: r.details,
+    status: r.status,
+    createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+  })));
+});
+
+router.patch("/admin/reports/:id", requireAdmin, async (req, res): Promise<void> => {
+  const { coachReportsTable } = await import("@workspace/db");
+  const { eq } = await import("drizzle-orm");
+  const id = parseInt(String(req.params.id), 10);
+  if (Number.isNaN(id)) {
+    res.status(400).json({ error: "Invalid report id" });
+    return;
+  }
+  const status = String(req.body?.status || "").trim();
+  if (!["open", "reviewed", "resolved", "dismissed"].includes(status)) {
+    res.status(400).json({ error: "Invalid status" });
+    return;
+  }
+  await db.update(coachReportsTable).set({ status }).where(eq(coachReportsTable.id, id));
+  res.json({ id, status });
+});
+
 router.get("/admin/users", requireAdmin, async (_req, res): Promise<void> => {
   const users = await db.select().from(usersTable);
 

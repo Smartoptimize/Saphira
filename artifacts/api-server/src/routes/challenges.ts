@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq, and } from "drizzle-orm";
 import { db, challengesTable, userChallengesTable, userProgressTable } from "@workspace/db";
+import { trackEvent } from "../lib/analytics";
 import {
   ListChallengesResponse,
   GetChallengeParams,
@@ -86,6 +87,12 @@ router.post("/user-challenges/:challengeId/complete", async (req, res): Promise<
     status: "completed",
     notes: body.success ? body.data.notes : null,
   }).returning();
+
+  trackEvent(req.user.id, "challenge_completed", {
+    challengeId: params.data.challengeId,
+    points: challenge.points,
+    category: challenge.category,
+  });
 
   const [progress] = await db.select().from(userProgressTable).where(eq(userProgressTable.userId, req.user.id));
   if (progress) {

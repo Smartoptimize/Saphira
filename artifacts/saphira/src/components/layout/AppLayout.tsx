@@ -17,6 +17,7 @@ const NAV_ITEMS = [
 
   { name: "My Archetype", href: "/archetype", icon: Crown },
   { name: "Profile", href: "/profile", icon: Settings },
+  { name: "Settings", href: "/settings", icon: Settings },
 ];
 
 const COMING_SOON_ITEMS = [
@@ -150,6 +151,12 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
         <div className="flex-1 max-w-6xl mx-auto w-full p-4 sm:p-6 md:p-8 lg:p-10">
           {children}
         </div>
+        <footer className="border-t border-white/5 px-6 py-4 text-xs text-muted-foreground flex flex-wrap items-center justify-center gap-4">
+          <span>© 2026 Saphira</span>
+          <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+          <Link href="/terms" className="hover:text-foreground">Terms</Link>
+          <Link href="/settings" className="hover:text-foreground">Settings</Link>
+        </footer>
       </main>
     </div>
   );

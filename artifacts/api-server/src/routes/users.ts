@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable, userProgressTable, archetypesTable } from "@workspace/db";
+import { trackEvent } from "../lib/analytics";
 import {
   GetCurrentUserResponse,
   UpdateCurrentUserBody,
@@ -112,6 +113,8 @@ router.post("/users/onboarding", async (req, res): Promise<void> => {
     });
   }
 
+  trackEvent(req.user.id, "onboarding_completed", { city: parsed.data.city, goal: parsed.data.goal });
+
   res.json(CompleteOnboardingResponse.parse(userToProfile(updated)));
 });
 
@@ -137,6 +140,8 @@ router.post("/users/archetype-assessment", async (req, res): Promise<void> => {
   const [updated] = await db.update(usersTable).set({ archetypeId }).where(eq(usersTable.id, req.user.id)).returning();
 
   const [archetype] = await db.select().from(archetypesTable).where(eq(archetypesTable.id, archetypeId));
+
+  trackEvent(req.user.id, "archetype_assigned", { archetypeId, archetypeName: archetype?.name });
 
   res.json(SubmitArchetypeAssessmentResponse.parse({
     archetype,

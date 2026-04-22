@@ -10,6 +10,7 @@ import {
 import { useChatStream } from "@/hooks/use-chat-stream";
 import { useAgora, type TranscriptMessage } from "@/hooks/use-agora";
 import { Card, Button, Input, AnimatedSection } from "@/components/ui";
+import { ReportButton } from "@/components/ReportButton";
 import { Sparkles, MessageSquare, Send, Plus, Loader2, Mic, MicOff, Volume2, Keyboard, Phone, PhoneOff } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
@@ -310,6 +311,7 @@ export default function Coach() {
             <div className="h-16 border-b border-white/5 bg-background/50 backdrop-blur-xl flex items-center justify-between px-6 z-10">
               <h3 className="font-semibold">{activeConversation?.title || "Saphira"}</h3>
               <div className="flex items-center gap-3">
+                <ReportButton conversationId={activeId} />
                 {isAgoraConnected && (
                   <div className="flex items-center gap-2 text-xs text-green-400">
                     <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />

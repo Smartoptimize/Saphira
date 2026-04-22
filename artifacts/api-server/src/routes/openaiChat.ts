@@ -17,6 +17,8 @@ import {
   SendOpenaiMessageBody,
 } from "@workspace/api-zod";
 import { SAPHIRA_SYSTEM_PROMPT, getSaphiraModePrompt } from "../lib/saphiraPrompt";
+import { chatLimiter, voiceLimiter } from "../middlewares/rateLimits";
+import { moderateText } from "../lib/moderation";
 
 const router: IRouter = Router();
 
@@ -184,7 +186,7 @@ router.get("/openai/conversations/:id/messages", async (req, res): Promise<void>
   res.json(ListOpenaiMessagesResponse.parse(messages));
 });
 
-router.post("/openai/conversations/:id/messages", async (req, res): Promise<void> => {
+router.post("/openai/conversations/:id/messages", chatLimiter, async (req, res): Promise<void> => {
   if (!requireAuth(req, res)) return;
 
   const params = SendOpenaiMessageParams.safeParse(req.params);
@@ -207,6 +209,14 @@ router.post("/openai/conversations/:id/messages", async (req, res): Promise<void
 
   if (conversation.userId !== req.user!.id) {
     res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
+  // Moderation: block flagged inbound user content.
+  const moderation = await moderateText(body.data.content);
+  if (moderation.flagged) {
+    console.warn(`[Moderation] Blocked chat message user=${req.user!.id} convo=${params.data.id} categories=${moderation.categories?.join(",")}`);
+    res.status(400).json({ error: "Your message was flagged by our content policy and cannot be sent.", categories: moderation.categories });
     return;
   }
 
@@ -277,10 +287,10 @@ router.post("/openai/conversations/:id/messages", async (req, res): Promise<void
   }
 });
 
-router.post("/openai/conversations/:id/voice-messages", async (req, res): Promise<void> => {
+router.post("/openai/conversations/:id/voice-messages", voiceLimiter, async (req, res): Promise<void> => {
   if (!requireAuth(req, res)) return;
 
-  const id = parseInt(req.params.id, 10);
+  const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid conversation ID" });
     return;
@@ -343,6 +353,15 @@ router.post("/openai/conversations/:id/voice-messages", async (req, res): Promis
     userTranscript = await speechToText(buffer, format === "mp3" ? "mp3" : "wav");
   } catch (err) {
     console.error("User transcription failed, continuing without:", err);
+  }
+
+  if (userTranscript) {
+    const moderation = await moderateText(userTranscript);
+    if (moderation.flagged) {
+      console.warn(`[Moderation] Blocked voice message user=${req.user!.id} convo=${id} categories=${moderation.categories?.join(",")}`);
+      res.status(400).json({ error: "Your message was flagged by our content policy and cannot be processed.", categories: moderation.categories });
+      return;
+    }
   }
 
   res.setHeader("Content-Type", "text/event-stream");

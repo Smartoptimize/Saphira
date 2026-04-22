@@ -38,7 +38,7 @@ export function useAgora(options: UseAgoraOptions = {}) {
       setState("connecting");
       setError(null);
 
-      AgoraRTC.setParameter("AUDIO_VOLUME_INDICATION_INTERVAL", 200);
+      (AgoraRTC as unknown as { setParameter: (k: string, v: number) => void }).setParameter("AUDIO_VOLUME_INDICATION_INTERVAL", 200);
       const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
       clientRef.current = client;
 

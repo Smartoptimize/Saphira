@@ -1,3 +1,10 @@
+import { validateRequiredEnv } from "./lib/env";
+import { initSentry } from "./lib/sentry";
+
+// Validate required env vars before doing anything else.
+validateRequiredEnv();
+initSentry();
+
 import app from "./app";
 import { seedDatabase } from "./seed";
 

@@ -55,7 +55,7 @@ export function useChatStream(conversationId: number | null) {
                   });
                 }
               } catch (e) {
-                // Ignore parse errors on incomplete chunks
+                console.warn('[chat-stream] Failed to parse SSE chunk', dataStr, e);
               }
             }
           }

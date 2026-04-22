@@ -99,7 +99,7 @@ export default function Onboarding() {
                   />
                   <div>
                     <span className="block font-medium text-lg">I am 18 years or older</span>
-                    <span className="block text-sm text-muted-foreground mt-1">I agree to the terms of service and understand this app provides PG-13 coaching on dating topics.</span>
+                    <span className="block text-sm text-muted-foreground mt-1">I agree to the <a className="underline" href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a className="underline" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>, and understand this app provides PG-13 coaching on dating topics.</span>
                   </div>
                 </label>
               </div>

@@ -78,6 +78,7 @@ artifacts-monorepo/
 - `messages` - Individual messages in conversations
 - `feature_interest` - Coming Soon feature interest registrations
 - `admin_logs` - Admin action audit logs
+- `coach_reports` - User-submitted reports about coach sessions
 
 ## API Routes (all under /api)
 
@@ -88,6 +89,8 @@ artifacts-monorepo/
 - Events: GET /events, GET /events/:id, POST /events/:id/log
 - Progress: GET /progress
 - Feature Interest: POST /feature-interest
+- Account: GET /account/export, POST /account/delete
+- Reports: POST /reports/coach
 - OpenAI Chat: GET/POST /openai/conversations, GET/DELETE /openai/conversations/:id, GET/POST /openai/conversations/:id/messages
 - Voice: POST /openai/conversations/:id/voice-messages, POST /openai/tts
 - Agora: POST /agora/token, POST /agora/agent/start, POST /agora/agent/stop
@@ -117,3 +120,36 @@ artifacts-monorepo/
 - Agora channel names are server-generated from `conversationId + userId` for access control
 - Frontend uses `agora-rtc-sdk-ng` for RTC channel management
 - `beforeunload` handler sends `navigator.sendBeacon` to stop Agora agent on page close
+
+## Production Hardening (Phase 1)
+
+- **Env validation**: `lib/env.ts` fails fast at boot if `DATABASE_URL`, `REPL_ID`, or `LLM_PROXY_SECRET` are missing.
+- **LLM_PROXY_SECRET**: Stable shared secret used to authenticate Agora's LLM proxy callbacks. Set via Replit Secrets pane (auto-set in dev).
+- **Rate limits** (`middlewares/rateLimits.ts`, express-rate-limit v8): auth (30/15min), voice (30/min/user), chat (60/min/user), Agora (20/min/user), feature-interest (30/h), reports (20/h), account ops (10/h). Custom keys use the `ipKeyGenerator` helper for IPv6 safety.
+- **Centralized errors** (`middlewares/errorHandler.ts`): `requestIdMiddleware` adds `X-Request-Id`, `HttpError` for typed errors, `errorHandler` returns JSON `{ error, requestId }` and pipes 5xx to Sentry.
+- **Sentry**: Initialized in API (`lib/sentry.ts`) and frontend (`lib/monitoring.ts`) when `SENTRY_DSN` / `VITE_SENTRY_DSN` are set; safely no-ops otherwise.
+- **PostHog**: Server (`lib/analytics.ts`) and client analytics; tracks `voice_session_started`, `voice_session_ended`, `account_deleted`. Requires `POSTHOG_API_KEY` / `VITE_POSTHOG_KEY`.
+- **Content moderation** (`lib/moderation.ts`): OpenAI `omni-moderation-latest` checks every inbound user chat message and voice transcript; flagged content is blocked with a 400 and logged.
+- **Agora sweeper** (`lib/agoraSweeper.ts`): Background interval stops idle agents (>10 min lastActivity) so abandoned sessions don't burn Agora credits.
+- **Account export/delete**: `GET /api/account/export` streams JSON; `POST /api/account/delete` (typed `DELETE` confirmation) cascades across users, conversations, messages, user_challenges, user_progress, feature_interest, coach_reports, and clears sessions.
+- **18+ age gate**: Onboarding enforces `ageVerified` (already present); links to `/terms` and `/privacy`.
+- **Legal pages**: `/privacy` and `/terms` are public routes; linked from footer, Settings, and Onboarding.
+- **Coach Report flow**: `<ReportButton>` component in Coach header posts `/api/reports/coach`.
+
+### Deployment
+
+Configured as a Reserved-VM style service in `artifacts/api-server/.replit-artifact/artifact.toml`:
+- Build: `pnpm --filter @workspace/api-server run build` (esbuild → `dist/index.cjs`)
+- Run: `node artifacts/api-server/dist/index.cjs`
+- Health: `GET /api/healthz`
+
+**Required production secrets** (set under the Deployments → Secrets pane):
+- `DATABASE_URL`, `REPL_ID`, `SESSION_SECRET`, `LLM_PROXY_SECRET`
+- `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, `AGORA_API_KEY`, `AGORA_API_SECRET`
+- `AI_INTEGRATIONS_OPENAI_BASE_URL`, `AI_INTEGRATIONS_OPENAI_API_KEY`, `ELEVENLABS_API_KEY`
+
+**Optional production secrets** (enable monitoring / analytics):
+- `SENTRY_DSN`, `POSTHOG_API_KEY`, `POSTHOG_HOST`
+- Frontend build-time: `VITE_SENTRY_DSN`, `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`
+
+To publish: open the Deploy pane → confirm secrets above → Publish. The API server is deployed via the registered API artifact; the Saphira frontend is served as a static build through the same artifact tree (Vite output).

@@ -10,6 +10,8 @@ import featureInterestRouter from "./featureInterest";
 import openaiChatRouter from "./openaiChat";
 import agoraRouter from "./agora";
 import adminRouter from "./admin";
+import accountRouter from "./account";
+import reportsRouter from "./reports";
 
 const router: IRouter = Router();
 
@@ -24,5 +26,7 @@ router.use(featureInterestRouter);
 router.use(openaiChatRouter);
 router.use(agoraRouter);
 router.use(adminRouter);
+router.use(accountRouter);
+router.use(reportsRouter);
 
 export default router;

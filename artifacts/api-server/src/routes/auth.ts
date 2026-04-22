@@ -7,6 +7,7 @@ import {
   LogoutMobileSessionResponse,
 } from "@workspace/api-zod";
 import { db, usersTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import {
   clearSession,
   getOidcConfig,
@@ -18,6 +19,8 @@ import {
   ISSUER_URL,
   type SessionData,
 } from "../lib/auth";
+import { authLimiter } from "../middlewares/rateLimits";
+import { trackEvent } from "../lib/analytics";
 
 const OIDC_COOKIE_TTL = 10 * 60 * 1000;
 
@@ -68,6 +71,9 @@ async function upsertUser(claims: Record<string, unknown>) {
       | null,
   };
 
+  const [existing] = await db.select().from(usersTable).where(eq(usersTable.id, userData.id));
+  const isNew = !existing;
+
   const [user] = await db
     .insert(usersTable)
     .values(userData)
@@ -79,6 +85,10 @@ async function upsertUser(claims: Record<string, unknown>) {
       },
     })
     .returning();
+
+  if (isNew) {
+    trackEvent(user.id, "signup", { email: userData.email ?? undefined });
+  }
   return user;
 }
 
@@ -90,7 +100,7 @@ router.get("/auth/user", (req: Request, res: Response) => {
   );
 });
 
-router.get("/login", async (req: Request, res: Response) => {
+router.get("/login", authLimiter, async (req: Request, res: Response) => {
   const config = await getOidcConfig();
   const callbackUrl = `${getOrigin(req)}/api/callback`;
 
@@ -204,6 +214,7 @@ router.get("/logout", async (req: Request, res: Response) => {
 
 router.post(
   "/mobile-auth/token-exchange",
+  authLimiter,
   async (req: Request, res: Response) => {
     const parsed = ExchangeMobileAuthorizationCodeBody.safeParse(req.body);
     if (!parsed.success) {

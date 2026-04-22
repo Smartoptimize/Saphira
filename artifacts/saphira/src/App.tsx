@@ -6,6 +6,8 @@ import { useAuth } from "@workspace/replit-auth-web";
 import { useGetCurrentUser, getGetCurrentUserQueryKey } from "@workspace/api-client-react";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
+import { useEffect } from "react";
+import { identify, Sentry } from "@/lib/monitoring";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import Landing from "@/pages/Landing";
@@ -18,6 +20,9 @@ import Challenges from "@/pages/Challenges";
 import Profile from "@/pages/Profile";
 import Admin from "@/pages/Admin";
 import ComingSoon from "@/pages/ComingSoon";
+import Privacy from "@/pages/Privacy";
+import Terms from "@/pages/Terms";
+import Settings from "@/pages/Settings";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +41,13 @@ function AuthGuard() {
     query: { queryKey: getGetCurrentUserQueryKey(), enabled: isAuthenticated, retry: false }
   });
 
+  useEffect(() => {
+    if (isAuthenticated && user?.authId) {
+      identify(user.authId, { email: user.email ?? undefined });
+      Sentry.setUser({ id: user.authId, email: user.email ?? undefined });
+    }
+  }, [isAuthenticated, user?.authId, user?.email]);
+
   if (isAuthLoading || (isAuthenticated && isUserLoading)) {
     return <LoadingScreen />;
   }
@@ -44,6 +56,8 @@ function AuthGuard() {
     return (
       <Switch>
         <Route path="/" component={Landing} />
+        <Route path="/privacy" component={Privacy} />
+        <Route path="/terms" component={Terms} />
         <Route component={() => { window.location.href = '/'; return null; }} />
       </Switch>
     );
@@ -63,6 +77,9 @@ function AuthGuard() {
         <Route path="/challenges" component={Challenges} />
 
         <Route path="/profile" component={Profile} />
+        <Route path="/settings" component={Settings} />
+        <Route path="/privacy" component={Privacy} />
+        <Route path="/terms" component={Terms} />
         <Route path="/archetype" component={Assessment} /> {/* Re-view archetype */}
         
         {/* Coming Soon Features */}
