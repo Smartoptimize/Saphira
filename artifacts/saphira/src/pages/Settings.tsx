@@ -2,11 +2,22 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Download, Trash2, Loader2 } from "lucide-react";
+import {
+  useGetCurrentUser,
+  useUpdateCurrentUser,
+  getGetCurrentUserQueryKey,
+  getGetLeaderboardQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Download, Trash2, Loader2, Trophy } from "lucide-react";
 
 export default function Settings() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { data: user } = useGetCurrentUser();
+  const updateUser = useUpdateCurrentUser();
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmText, setConfirmText] = useState("");
@@ -57,12 +68,54 @@ export default function Settings() {
     }
   }
 
+  const handleToggleLeaderboard = (next: boolean) => {
+    updateUser.mutate(
+      { data: { leaderboardOptOut: !next } },
+      {
+        onSuccess: () => {
+          toast({
+            title: next ? "You're on the leaderboard" : "Removed from leaderboard",
+            description: next ? "Others can now see your rank." : "Your rank is hidden from public lists.",
+          });
+          queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetLeaderboardQueryKey() });
+        },
+        onError: (err) => {
+          toast({ title: "Update failed", description: err instanceof Error ? err.message : "Try again later.", variant: "destructive" });
+        },
+      }
+    );
+  };
+
+  const visibleOnLeaderboard = !user?.leaderboardOptOut;
+
   return (
     <div className="max-w-3xl mx-auto px-6 py-10 space-y-8">
       <div>
         <h1 className="text-3xl font-display font-bold">Settings</h1>
         <p className="text-muted-foreground mt-1">Manage your data and account.</p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Trophy className="w-5 h-5" /> Leaderboard visibility</CardTitle>
+          <CardDescription>
+            When enabled, your name and rank can appear on city, archetype, and global leaderboards. Turn this off to keep your progress private.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex items-center justify-between">
+          <div className="text-sm">
+            <div className="font-medium">{visibleOnLeaderboard ? "Visible on leaderboards" : "Hidden from leaderboards"}</div>
+            <div className="text-muted-foreground">{visibleOnLeaderboard ? "You'll be ranked alongside other users." : "Others won't see you in any rankings."}</div>
+          </div>
+          <Switch
+            checked={visibleOnLeaderboard}
+            disabled={updateUser.isPending}
+            onCheckedChange={handleToggleLeaderboard}
+            data-testid="switch-leaderboard-visibility"
+          />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

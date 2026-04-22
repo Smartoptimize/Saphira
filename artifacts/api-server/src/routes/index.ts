@@ -12,6 +12,7 @@ import agoraRouter from "./agora";
 import adminRouter from "./admin";
 import accountRouter from "./account";
 import reportsRouter from "./reports";
+import leaderboardRouter from "./leaderboard";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use(agoraRouter);
 router.use(adminRouter);
 router.use(accountRouter);
 router.use(reportsRouter);
+router.use(leaderboardRouter);
 
 export default router;

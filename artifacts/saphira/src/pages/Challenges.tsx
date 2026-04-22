@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useListChallenges, useListUserChallenges, useCompleteChallenge } from "@workspace/api-client-react";
+import { useListChallenges, useListUserChallenges, useCompleteChallenge, getGetLeaderboardQueryKey } from "@workspace/api-client-react";
 import { Card, Button, Badge, AnimatedSection, Textarea } from "@/components/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Target, Sparkles, CheckCircle2 } from "lucide-react";
@@ -29,6 +29,7 @@ export default function Challenges() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ["/api/user-challenges"] });
         queryClient.invalidateQueries({ queryKey: ["/api/progress"] });
+        queryClient.invalidateQueries({ queryKey: getGetLeaderboardQueryKey() });
         setIsDialogOpen(false);
         setNotes("");
       }

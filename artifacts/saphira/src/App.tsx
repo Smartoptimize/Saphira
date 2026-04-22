@@ -23,6 +23,7 @@ import ComingSoon from "@/pages/ComingSoon";
 import Privacy from "@/pages/Privacy";
 import Terms from "@/pages/Terms";
 import Settings from "@/pages/Settings";
+import Leaderboards from "@/pages/Leaderboards";
 
 const queryClient = new QueryClient();
 
@@ -82,10 +83,11 @@ function AuthGuard() {
         <Route path="/terms" component={Terms} />
         <Route path="/archetype" component={Assessment} /> {/* Re-view archetype */}
         
+        <Route path="/leaderboards" component={Leaderboards} />
+
         {/* Coming Soon Features */}
         <Route path="/community" component={ComingSoon} />
         <Route path="/hunts" component={ComingSoon} />
-        <Route path="/leaderboards" component={ComingSoon} />
         <Route path="/store" component={ComingSoon} />
         <Route path="/match-insight" component={ComingSoon} />
 

@@ -74,6 +74,7 @@ export interface UserProfile {
   isAdmin?: boolean;
   /** @nullable */
   profileImageUrl?: string | null;
+  leaderboardOptOut?: boolean;
   createdAt?: string;
 }
 
@@ -84,6 +85,7 @@ export interface UpdateUserBody {
   goal?: string;
   confidenceLevel?: number;
   primaryStruggle?: string;
+  leaderboardOptOut?: boolean;
 }
 
 export interface OnboardingBody {
@@ -368,6 +370,44 @@ export interface AgoraAgentStopResponse {
   stopped: boolean;
 }
 
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  /** @nullable */
+  name?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  archetypeId?: number | null;
+  /** @nullable */
+  archetypeName?: string | null;
+  /** @nullable */
+  profileImageUrl?: string | null;
+  totalPoints: number;
+  streak: number;
+  flagged: boolean;
+  isSelf: boolean;
+}
+
+export type LeaderboardResponseScope =
+  (typeof LeaderboardResponseScope)[keyof typeof LeaderboardResponseScope];
+
+export const LeaderboardResponseScope = {
+  weekly: "weekly",
+  allTime: "allTime",
+} as const;
+
+export interface LeaderboardResponse {
+  scope: LeaderboardResponseScope;
+  entries: LeaderboardEntry[];
+  total: number;
+  self?: LeaderboardEntry;
+}
+
+export interface AdminFlagLeaderboardBody {
+  flagged: boolean;
+}
+
 /**
  * Opaque session token — `Bearer <sid>`.
  */
@@ -389,6 +429,35 @@ export type HandleBrowserLoginCallbackParams = {
 export type ListEventsParams = {
   city?: string;
 };
+
+export type GetLeaderboardParams = {
+  /**
+   * Time window for the leaderboard
+   */
+  scope?: GetLeaderboardScope;
+  /**
+   * Filter by city. Omit and pass global=true for the global board.
+   */
+  city?: string;
+  /**
+   * Filter by archetype id
+   */
+  archetypeId?: number;
+  /**
+   * If true, ignore the city filter and return a global board
+   */
+  global?: boolean;
+  limit?: number;
+  offset?: number;
+};
+
+export type GetLeaderboardScope =
+  (typeof GetLeaderboardScope)[keyof typeof GetLeaderboardScope];
+
+export const GetLeaderboardScope = {
+  weekly: "weekly",
+  allTime: "allTime",
+} as const;
 
 export type SendOpenaiVoiceMessageBody = {
   /** Base64-encoded audio data (max 5MB) */

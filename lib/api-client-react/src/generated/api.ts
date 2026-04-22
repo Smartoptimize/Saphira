@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AdminFlagLeaderboardBody,
   AdminStats,
   AdminUser,
   AgoraAgentStartRequest,
@@ -41,8 +42,10 @@ import type {
   EventSuggestion,
   EventSuggestionDecisionBody,
   FeatureInterestBody,
+  GetLeaderboardParams,
   HandleBrowserLoginCallbackParams,
   HealthStatus,
+  LeaderboardResponse,
   ListEventsParams,
   LogoutSuccess,
   MobileTokenExchangeRequest,
@@ -1842,6 +1845,100 @@ export const useLogEventAttendance = <
 > => {
   return useMutation(getLogEventAttendanceMutationOptions(options));
 };
+
+/**
+ * @summary Get leaderboard rankings
+ */
+export const getGetLeaderboardUrl = (params?: GetLeaderboardParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/leaderboard?${stringifiedParams}`
+    : `/api/leaderboard`;
+};
+
+export const getLeaderboard = async (
+  params?: GetLeaderboardParams,
+  options?: RequestInit,
+): Promise<LeaderboardResponse> => {
+  return customFetch<LeaderboardResponse>(getGetLeaderboardUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetLeaderboardQueryKey = (params?: GetLeaderboardParams) => {
+  return [`/api/leaderboard`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetLeaderboardQueryOptions = <
+  TData = Awaited<ReturnType<typeof getLeaderboard>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetLeaderboardParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLeaderboard>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetLeaderboardQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getLeaderboard>>> = ({
+    signal,
+  }) => getLeaderboard(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getLeaderboard>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetLeaderboardQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getLeaderboard>>
+>;
+export type GetLeaderboardQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get leaderboard rankings
+ */
+
+export function useGetLeaderboard<
+  TData = Awaited<ReturnType<typeof getLeaderboard>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetLeaderboardParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLeaderboard>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetLeaderboardQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get current user progress
@@ -3925,3 +4022,91 @@ export function useAdminListUsers<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Flag or unflag a leaderboard entry as suspicious
+ */
+export const getAdminFlagLeaderboardEntryUrl = (userId: string) => {
+  return `/api/admin/leaderboard/${userId}/flag`;
+};
+
+export const adminFlagLeaderboardEntry = async (
+  userId: string,
+  adminFlagLeaderboardBody: AdminFlagLeaderboardBody,
+  options?: RequestInit,
+): Promise<SuccessMessage> => {
+  return customFetch<SuccessMessage>(getAdminFlagLeaderboardEntryUrl(userId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(adminFlagLeaderboardBody),
+  });
+};
+
+export const getAdminFlagLeaderboardEntryMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminFlagLeaderboardEntry>>,
+    TError,
+    { userId: string; data: BodyType<AdminFlagLeaderboardBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminFlagLeaderboardEntry>>,
+  TError,
+  { userId: string; data: BodyType<AdminFlagLeaderboardBody> },
+  TContext
+> => {
+  const mutationKey = ["adminFlagLeaderboardEntry"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminFlagLeaderboardEntry>>,
+    { userId: string; data: BodyType<AdminFlagLeaderboardBody> }
+  > = (props) => {
+    const { userId, data } = props ?? {};
+
+    return adminFlagLeaderboardEntry(userId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminFlagLeaderboardEntryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminFlagLeaderboardEntry>>
+>;
+export type AdminFlagLeaderboardEntryMutationBody =
+  BodyType<AdminFlagLeaderboardBody>;
+export type AdminFlagLeaderboardEntryMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Flag or unflag a leaderboard entry as suspicious
+ */
+export const useAdminFlagLeaderboardEntry = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminFlagLeaderboardEntry>>,
+    TError,
+    { userId: string; data: BodyType<AdminFlagLeaderboardBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminFlagLeaderboardEntry>>,
+  TError,
+  { userId: string; data: BodyType<AdminFlagLeaderboardBody> },
+  TContext
+> => {
+  return useMutation(getAdminFlagLeaderboardEntryMutationOptions(options));
+};

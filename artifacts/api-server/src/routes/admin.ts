@@ -6,6 +6,7 @@ import {
   challengesTable,
   userChallengesTable,
   archetypesTable,
+  userProgressTable,
   eventsTable,
   eventSuggestionsTable,
 } from "@workspace/db";
@@ -28,6 +29,9 @@ import {
   AdminListEventSuggestionsResponse,
   AdminDecideEventSuggestionParams,
   AdminDecideEventSuggestionBody,
+  AdminFlagLeaderboardEntryParams,
+  AdminFlagLeaderboardEntryBody,
+  AdminFlagLeaderboardEntryResponse,
 } from "@workspace/api-zod";
 import { serializeEvent, serializeSuggestion } from "./events";
 
@@ -262,6 +266,31 @@ router.get("/admin/users", requireAdmin, async (_req, res): Promise<void> => {
   }));
 
   res.json(AdminListUsersResponse.parse(usersWithArchetype.map(serializeUser)));
+});
+
+router.patch("/admin/leaderboard/:userId/flag", requireAdmin, async (req, res): Promise<void> => {
+  const params = AdminFlagLeaderboardEntryParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const body = AdminFlagLeaderboardEntryBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const [existing] = await db.select().from(userProgressTable).where(eq(userProgressTable.userId, params.data.userId));
+  if (!existing) {
+    res.status(404).json({ error: "Leaderboard entry not found" });
+    return;
+  }
+
+  await db.update(userProgressTable).set({ flagged: body.data.flagged }).where(eq(userProgressTable.userId, params.data.userId));
+
+  res.json(AdminFlagLeaderboardEntryResponse.parse({
+    message: body.data.flagged ? "Entry flagged" : "Entry unflagged",
+  }));
 });
 
 export default router;

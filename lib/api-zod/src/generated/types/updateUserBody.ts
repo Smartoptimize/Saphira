@@ -13,4 +13,5 @@ export interface UpdateUserBody {
   goal?: string;
   confidenceLevel?: number;
   primaryStruggle?: string;
+  leaderboardOptOut?: boolean;
 }

@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   { name: "Saphira Coach", href: "/coach", icon: Sparkles },
   { name: "Challenges", href: "/challenges", icon: Target },
   { name: "Events", href: "/events", icon: CalendarHeart },
+  { name: "Leaderboards", href: "/leaderboards", icon: Trophy },
   { name: "My Archetype", href: "/archetype", icon: Crown },
   { name: "Profile", href: "/profile", icon: Settings },
   { name: "Settings", href: "/settings", icon: Settings },
@@ -23,7 +24,6 @@ const NAV_ITEMS = [
 const COMING_SOON_ITEMS = [
   { name: "Community", href: "/community", icon: Users },
   { name: "City Hunts", href: "/hunts", icon: MapPin },
-  { name: "Leaderboards", href: "/leaderboards", icon: Trophy },
   { name: "Rewards Store", href: "/store", icon: Store },
   { name: "Match Insight", href: "/match-insight", icon: HeartHandshake },
 ];

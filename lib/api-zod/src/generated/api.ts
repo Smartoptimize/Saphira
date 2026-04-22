@@ -116,6 +116,7 @@ export const GetCurrentUserResponse = zod.object({
   onboardingComplete: zod.boolean(),
   isAdmin: zod.boolean().optional(),
   profileImageUrl: zod.string().nullish(),
+  leaderboardOptOut: zod.boolean().optional(),
   createdAt: zod.string().datetime({}).optional(),
 });
 
@@ -129,6 +130,7 @@ export const UpdateCurrentUserBody = zod.object({
   goal: zod.string().optional(),
   confidenceLevel: zod.number().optional(),
   primaryStruggle: zod.string().optional(),
+  leaderboardOptOut: zod.boolean().optional(),
 });
 
 export const UpdateCurrentUserResponse = zod.object({
@@ -145,6 +147,7 @@ export const UpdateCurrentUserResponse = zod.object({
   onboardingComplete: zod.boolean(),
   isAdmin: zod.boolean().optional(),
   profileImageUrl: zod.string().nullish(),
+  leaderboardOptOut: zod.boolean().optional(),
   createdAt: zod.string().datetime({}).optional(),
 });
 
@@ -175,6 +178,7 @@ export const CompleteOnboardingResponse = zod.object({
   onboardingComplete: zod.boolean(),
   isAdmin: zod.boolean().optional(),
   profileImageUrl: zod.string().nullish(),
+  leaderboardOptOut: zod.boolean().optional(),
   createdAt: zod.string().datetime({}).optional(),
 });
 
@@ -208,6 +212,7 @@ export const SubmitArchetypeAssessmentResponse = zod.object({
     onboardingComplete: zod.boolean(),
     isAdmin: zod.boolean().optional(),
     profileImageUrl: zod.string().nullish(),
+    leaderboardOptOut: zod.boolean().optional(),
     createdAt: zod.string().datetime({}).optional(),
   }),
 });
@@ -394,6 +399,71 @@ export const LogEventAttendanceParams = zod.object({
 
 export const LogEventAttendanceResponse = zod.object({
   message: zod.string(),
+});
+
+/**
+ * @summary Get leaderboard rankings
+ */
+export const getLeaderboardQueryScopeDefault = `weekly`;
+export const getLeaderboardQueryLimitDefault = 50;
+export const getLeaderboardQueryOffsetDefault = 0;
+
+export const GetLeaderboardQueryParams = zod.object({
+  scope: zod
+    .enum(["weekly", "allTime"])
+    .default(getLeaderboardQueryScopeDefault)
+    .describe("Time window for the leaderboard"),
+  city: zod.coerce
+    .string()
+    .optional()
+    .describe(
+      "Filter by city. Omit and pass global=true for the global board.",
+    ),
+  archetypeId: zod.coerce
+    .number()
+    .optional()
+    .describe("Filter by archetype id"),
+  global: zod.coerce
+    .boolean()
+    .optional()
+    .describe("If true, ignore the city filter and return a global board"),
+  limit: zod.coerce.number().default(getLeaderboardQueryLimitDefault),
+  offset: zod.coerce.number().default(getLeaderboardQueryOffsetDefault),
+});
+
+export const GetLeaderboardResponse = zod.object({
+  scope: zod.enum(["weekly", "allTime"]),
+  entries: zod.array(
+    zod.object({
+      rank: zod.number(),
+      userId: zod.string(),
+      name: zod.string().nullish(),
+      city: zod.string().nullish(),
+      archetypeId: zod.number().nullish(),
+      archetypeName: zod.string().nullish(),
+      profileImageUrl: zod.string().nullish(),
+      totalPoints: zod.number(),
+      streak: zod.number(),
+      flagged: zod.boolean(),
+      isSelf: zod.boolean(),
+    }),
+  ),
+  total: zod.number(),
+  self: zod
+    .object({
+      rank: zod.number(),
+      userId: zod.string(),
+      name: zod.string().nullish(),
+      city: zod.string().nullish(),
+      archetypeId: zod.number().nullish(),
+      archetypeName: zod.string().nullish(),
+      profileImageUrl: zod.string().nullish(),
+      totalPoints: zod.number(),
+      streak: zod.number(),
+      flagged: zod.boolean(),
+      isSelf: zod.boolean(),
+    })
+    .optional(),
 });
 
 /**
@@ -768,3 +838,18 @@ export const AdminListUsersResponseItem = zod.object({
   createdAt: zod.string().datetime({}),
 });
 export const AdminListUsersResponse = zod.array(AdminListUsersResponseItem);
+
+/**
+ * @summary Flag or unflag a leaderboard entry as suspicious
+ */
+export const AdminFlagLeaderboardEntryParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const AdminFlagLeaderboardEntryBody = zod.object({
+  flagged: zod.boolean(),
+});
+
+export const AdminFlagLeaderboardEntryResponse = zod.object({
+  message: zod.string(),
+});

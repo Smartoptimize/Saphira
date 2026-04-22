@@ -29,5 +29,6 @@ export interface UserProfile {
   isAdmin?: boolean;
   /** @nullable */
   profileImageUrl?: string | null;
+  leaderboardOptOut?: boolean;
   createdAt?: string;
 }

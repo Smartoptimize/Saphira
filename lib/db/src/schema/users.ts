@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, boolean, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, boolean, integer, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -19,9 +19,13 @@ export const usersTable = pgTable("users", {
   archetypeId: integer("archetype_id"),
   onboardingComplete: boolean("onboarding_complete").notNull().default(false),
   isAdmin: boolean("is_admin").notNull().default(false),
+  leaderboardOptOut: boolean("leaderboard_opt_out").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
-});
+}, (table) => [
+  index("users_city_idx").on(table.city),
+  index("users_archetype_idx").on(table.archetypeId),
+]);
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true, updatedAt: true });
 export type InsertUser = z.infer<typeof insertUserSchema>;

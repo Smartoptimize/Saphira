@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./adminFlagLeaderboardBody";
 export * from "./adminStats";
 export * from "./adminUser";
 export * from "./agoraAgentStartRequest";
@@ -35,8 +36,13 @@ export * from "./eventSuggestion";
 export * from "./eventSuggestionDecisionBody";
 export * from "./eventSuggestionDecisionBodyDecision";
 export * from "./featureInterestBody";
+export * from "./getLeaderboardParams";
+export * from "./getLeaderboardScope";
 export * from "./handleBrowserLoginCallbackParams";
 export * from "./healthStatus";
+export * from "./leaderboardEntry";
+export * from "./leaderboardResponse";
+export * from "./leaderboardResponseScope";
 export * from "./listEventsParams";
 export * from "./logoutSuccess";
 export * from "./mobileTokenExchangeRequest";
