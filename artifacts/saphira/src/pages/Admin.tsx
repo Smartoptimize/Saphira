@@ -10,15 +10,19 @@ import {
   useAdminSetUserBanned, useAdminWarnUser,
   getAdminListCommunityReportsQueryKey,
   getAdminListUsersQueryKey,
+  useAdminListHunts, useAdminCreateHunt, useAdminUpdateHunt, useAdminDeleteHunt,
+  useAdminListBadges, useAdminCreateBadge,
+  getAdminListHuntsQueryKey, getAdminListBadgesQueryKey,
 } from "@workspace/api-client-react";
+import type { HuntStepInput } from "@workspace/api-client-react";
 import { Card, Button, AnimatedSection, Badge, Input, Textarea, Label } from "@/components/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Users, Target, MessageSquare, Plus, Trash2, Shield, ShieldOff, CalendarHeart, Inbox, Power, PowerOff, Check, X, Pencil, ShieldAlert, EyeOff, Eye, Ban as BanIcon, Megaphone } from "lucide-react";
+import { Users, Target, MessageSquare, Plus, Trash2, Shield, ShieldOff, CalendarHeart, Inbox, Power, PowerOff, Check, X, Pencil, ShieldAlert, EyeOff, Eye, Ban as BanIcon, Megaphone, Compass, ArrowUp, ArrowDown } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
-type Tab = "challenges" | "events" | "suggestions" | "users" | "moderation";
+type Tab = "challenges" | "events" | "hunts" | "suggestions" | "users" | "moderation";
 
 const LAUNCH_CITIES = [
   "New York", "Los Angeles", "San Francisco", "Chicago",
@@ -54,7 +58,7 @@ export default function Admin() {
       </div>
 
       <div className="flex gap-2 border-b border-white/10 pb-1 flex-wrap">
-        {(["challenges", "events", "suggestions", "users", "moderation"] as Tab[]).map(tab => (
+        {(["challenges", "events", "hunts", "suggestions", "users", "moderation"] as Tab[]).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -70,6 +74,7 @@ export default function Admin() {
 
       {activeTab === "challenges" && <ChallengesTab />}
       {activeTab === "events" && <EventsTab />}
+      {activeTab === "hunts" && <HuntsTab />}
       {activeTab === "suggestions" && <SuggestionsTab />}
       {activeTab === "users" && <UsersTab />}
       {activeTab === "moderation" && <ModerationTab />}
@@ -610,5 +615,376 @@ function UsersTab() {
         )}
       </Card>
     </AnimatedSection>
+  );
+}
+
+/* -------------------- Hunts admin -------------------- */
+
+const EMPTY_HUNT_FORM = {
+  title: "",
+  description: "",
+  city: "New York",
+  theme: "Coffee",
+  difficulty: "Easy",
+  estimatedMinutes: 45,
+  points: 80,
+  saphiraVoiceLine: "",
+  badgeId: undefined as number | undefined,
+  active: true,
+};
+
+const EMPTY_STEP: HuntStepInput = { orderIndex: 1, title: "", description: "", hint: "" };
+
+function HuntsTab() {
+  const { data: hunts } = useAdminListHunts();
+  const { data: badges } = useAdminListBadges();
+  const createMutation = useAdminCreateHunt();
+  const updateMutation = useAdminUpdateHunt();
+  const deleteMutation = useAdminDeleteHunt();
+  const queryClient = useQueryClient();
+
+  const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState(EMPTY_HUNT_FORM);
+  const [steps, setSteps] = useState<HuntStepInput[]>([{ ...EMPTY_STEP }]);
+  const [filterCity, setFilterCity] = useState<string>("All");
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: getAdminListHuntsQueryKey() });
+
+  const reset = () => {
+    setEditingId(null);
+    setForm(EMPTY_HUNT_FORM);
+    setSteps([{ ...EMPTY_STEP }]);
+  };
+
+  const openCreate = () => { reset(); setOpen(true); };
+
+  const openEdit = (h: NonNullable<typeof hunts>[number]) => {
+    setEditingId(h.id);
+    setForm({
+      title: h.title,
+      description: h.description,
+      city: h.city,
+      theme: h.theme,
+      difficulty: h.difficulty,
+      estimatedMinutes: h.estimatedMinutes,
+      points: h.points,
+      saphiraVoiceLine: h.saphiraVoiceLine ?? "",
+      badgeId: h.badge?.id,
+      active: h.active,
+    });
+    setSteps(
+      [...h.steps]
+        .sort((a, b) => a.orderIndex - b.orderIndex)
+        .map((s, idx) => ({
+          orderIndex: idx + 1,
+          title: s.title,
+          description: s.description,
+          hint: s.hint ?? "",
+        })),
+    );
+    setOpen(true);
+  };
+
+  const addStep = () =>
+    setSteps((prev) => [...prev, { ...EMPTY_STEP, orderIndex: prev.length + 1 }]);
+
+  const updateStep = (idx: number, patch: Partial<HuntStepInput>) =>
+    setSteps((prev) => prev.map((s, i) => (i === idx ? { ...s, ...patch } : s)));
+
+  const removeStep = (idx: number) =>
+    setSteps((prev) => prev.filter((_, i) => i !== idx).map((s, i) => ({ ...s, orderIndex: i + 1 })));
+
+  const moveStep = (idx: number, dir: -1 | 1) => {
+    setSteps((prev) => {
+      const next = [...prev];
+      const target = idx + dir;
+      if (target < 0 || target >= next.length) return prev;
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next.map((s, i) => ({ ...s, orderIndex: i + 1 }));
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanSteps = steps
+      .filter((s) => s.title.trim() && s.description.trim())
+      .map((s, i) => ({
+        orderIndex: i + 1,
+        title: s.title.trim(),
+        description: s.description.trim(),
+        ...(s.hint && s.hint.trim() ? { hint: s.hint.trim() } : {}),
+      }));
+    if (cleanSteps.length < 1) {
+      alert("Add at least one step.");
+      return;
+    }
+    const payload = {
+      title: form.title,
+      description: form.description,
+      city: form.city,
+      theme: form.theme,
+      difficulty: form.difficulty,
+      estimatedMinutes: form.estimatedMinutes,
+      points: form.points,
+      saphiraVoiceLine: form.saphiraVoiceLine.trim() || `Look at you. You did the thing. That's the energy that gets you everything you want.`,
+      badgeId: form.badgeId ?? undefined,
+      active: form.active,
+      steps: cleanSteps,
+    };
+    const onSuccess = () => { refresh(); setOpen(false); reset(); };
+    if (editingId != null) {
+      updateMutation.mutate({ id: editingId, data: payload }, { onSuccess });
+    } else {
+      createMutation.mutate({ data: payload }, { onSuccess });
+    }
+  };
+
+  const handleDelete = (id: number) => {
+    if (!confirm("Delete this hunt? Step rows and any progress will cascade.")) return;
+    deleteMutation.mutate({ id }, { onSuccess: refresh });
+  };
+
+  const isPending = createMutation.isPending || updateMutation.isPending;
+  const filtered = (hunts ?? []).filter((h) => filterCity === "All" || h.city === filterCity);
+
+  return (
+    <AnimatedSection className="space-y-6">
+      <BadgesCard />
+      <Card glass className="p-6">
+        <div className="flex justify-between items-center mb-4 flex-wrap gap-3">
+          <h2 className="text-2xl font-bold flex items-center gap-2">
+            <Compass className="w-6 h-6 text-primary" /> Manage Hunts
+          </h2>
+          <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4 mr-2" /> New Hunt</Button>
+          <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) reset(); }}>
+            <DialogContent className="glass-card border-white/10 sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>{editingId != null ? "Edit Hunt" : "Create Hunt"}</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Description</Label>
+                  <Textarea required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>City</Label>
+                    <select className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-3" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })}>
+                      {LAUNCH_CITIES.map((c) => <option key={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Theme</Label>
+                    <Input required value={form.theme} onChange={(e) => setForm({ ...form, theme: e.target.value })} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-2">
+                    <Label>Difficulty</Label>
+                    <select className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-3" value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })}>
+                      <option>Easy</option><option>Medium</option><option>Hard</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Minutes</Label>
+                    <Input type="number" required value={form.estimatedMinutes} onChange={(e) => setForm({ ...form, estimatedMinutes: parseInt(e.target.value) || 0 })} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Points</Label>
+                    <Input type="number" required value={form.points} onChange={(e) => setForm({ ...form, points: parseInt(e.target.value) || 0 })} />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Badge (optional)</Label>
+                  <select className="w-full h-12 rounded-xl bg-black/40 border border-white/10 px-3"
+                    value={form.badgeId ?? ""}
+                    onChange={(e) => setForm({ ...form, badgeId: e.target.value ? Number(e.target.value) : undefined })}>
+                    <option value="">— No badge —</option>
+                    {(badges ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Saphira voice line (on completion)</Label>
+                  <Textarea
+                    value={form.saphiraVoiceLine}
+                    onChange={(e) => setForm({ ...form, saphiraVoiceLine: e.target.value })}
+                    placeholder="What Saphira says out loud when the hunt is complete."
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />
+                  Active (visible to users)
+                </label>
+
+                <div className="space-y-3 pt-3 border-t border-white/10">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-base">Steps</Label>
+                    <Button type="button" size="sm" variant="outline" onClick={addStep}><Plus className="w-3 h-3 mr-1" /> Add step</Button>
+                  </div>
+                  {steps.map((s, idx) => (
+                    <div key={idx} className="rounded-xl border border-white/10 bg-white/5 p-3 space-y-2">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span>Step {idx + 1}</span>
+                        <div className="flex gap-1">
+                          <button type="button" onClick={() => moveStep(idx, -1)} className="p-1 hover:text-white"><ArrowUp className="w-3.5 h-3.5" /></button>
+                          <button type="button" onClick={() => moveStep(idx, 1)} className="p-1 hover:text-white"><ArrowDown className="w-3.5 h-3.5" /></button>
+                          <button type="button" onClick={() => removeStep(idx)} className="p-1 text-red-400 hover:text-red-300"><Trash2 className="w-3.5 h-3.5" /></button>
+                        </div>
+                      </div>
+                      <Input placeholder="Step title" value={s.title} onChange={(e) => updateStep(idx, { title: e.target.value })} />
+                      <Textarea placeholder="What the user does" value={s.description} onChange={(e) => updateStep(idx, { description: e.target.value })} />
+                      <Input placeholder="Hint (optional)" value={s.hint ?? ""} onChange={(e) => updateStep(idx, { hint: e.target.value })} />
+                    </div>
+                  ))}
+                </div>
+
+                <Button type="submit" className="w-full mt-2" disabled={isPending}>
+                  {editingId != null ? "Update Hunt" : "Save Hunt"}
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        <div className="flex gap-2 mb-4 flex-wrap text-xs">
+          {["All", ...LAUNCH_CITIES].map((c) => (
+            <button key={c} onClick={() => setFilterCity(c)}
+              className={cn("px-3 py-1.5 rounded-full border transition-all",
+                filterCity === c ? "bg-primary/20 border-primary/40 text-primary" : "border-white/10 text-muted-foreground hover:text-white")}>
+              {c}
+            </button>
+          ))}
+        </div>
+
+        <div className="text-xs text-muted-foreground mb-3">{filtered.length} hunt(s)</div>
+
+        <div className="space-y-2 max-h-[600px] overflow-y-auto pr-2">
+          {filtered.map((h) => (
+            <div key={h.id} className={cn("flex justify-between items-center gap-4 p-3 rounded-xl bg-white/5 border border-white/10", !h.active && "opacity-50")}>
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold truncate">{h.title}</div>
+                <div className="text-xs text-muted-foreground truncate">
+                  {h.city} · {h.theme} · {h.difficulty} · {h.steps.length} step(s){h.badge ? ` · 🏅 ${h.badge.name}` : ""}
+                </div>
+              </div>
+              <Badge variant="gold">{h.points}</Badge>
+              <button onClick={() => openEdit(h)} className="text-muted-foreground hover:text-white p-1" title="Edit">
+                <Pencil className="w-4 h-4" />
+              </button>
+              <button onClick={() => handleDelete(h.id)} className="text-red-400 hover:text-red-300 p-1">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+          {filtered.length === 0 && (
+            <div className="text-center text-muted-foreground py-8">No hunts.</div>
+          )}
+        </div>
+      </Card>
+    </AnimatedSection>
+  );
+}
+
+function BadgesCard() {
+  const { data: badges } = useAdminListBadges();
+  const create = useAdminCreateBadge();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ key: "", name: "", description: "", imageUrl: "" });
+
+  const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    create.mutate(
+      {
+        data: {
+          key: form.key.trim() || slugify(form.name),
+          name: form.name,
+          description: form.description,
+          imageUrl: form.imageUrl.trim() || undefined,
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getAdminListBadgesQueryKey() });
+          setOpen(false);
+          setForm({ key: "", name: "", description: "", imageUrl: "" });
+        },
+      },
+    );
+  };
+
+  return (
+    <Card glass className="p-6">
+      <div className="flex justify-between items-center mb-4 flex-wrap gap-3">
+        <h2 className="text-2xl font-bold flex items-center gap-2">🏅 Badges</h2>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm"><Plus className="w-4 h-4 mr-2" /> New Badge</Button>
+          </DialogTrigger>
+          <DialogContent className="glass-card border-white/10 sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Create Badge</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={submit} className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label>Name</Label>
+                <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Key (auto from name if blank)</Label>
+                <Input
+                  value={form.key}
+                  placeholder={form.name ? slugify(form.name) : "coffee-shop-confidence"}
+                  onChange={(e) => setForm({ ...form, key: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Image URL (optional)</Label>
+                <Input
+                  type="url"
+                  placeholder="https://..."
+                  value={form.imageUrl}
+                  onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                />
+                {form.imageUrl && (
+                  <img src={form.imageUrl} alt="preview" className="w-20 h-20 rounded-lg object-cover border border-white/10" />
+                )}
+              </div>
+              <Button type="submit" className="w-full mt-2" disabled={create.isPending}>
+                {create.isPending ? "Saving..." : "Save Badge"}
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        {(badges ?? []).map((b) => (
+          <div key={b.id} className="rounded-xl border border-white/10 bg-white/5 p-3 text-center">
+            {b.imageUrl ? (
+              <img src={b.imageUrl} alt={b.name} className="w-16 h-16 mx-auto mb-2 rounded-full object-cover border border-amber-400/30" />
+            ) : (
+              <div className="w-16 h-16 mx-auto mb-2 rounded-full bg-amber-500/10 border border-amber-400/30 flex items-center justify-center text-2xl">🏅</div>
+            )}
+            <div className="font-semibold text-sm leading-tight">{b.name}</div>
+            <div className="text-xs text-muted-foreground mt-1 line-clamp-2">{b.description}</div>
+          </div>
+        ))}
+        {(!badges || badges.length === 0) && (
+          <div className="text-center text-muted-foreground py-8 col-span-full">No badges yet.</div>
+        )}
+      </div>
+    </Card>
   );
 }

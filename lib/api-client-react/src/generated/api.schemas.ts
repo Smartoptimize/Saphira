@@ -621,6 +621,136 @@ export interface AdminWarnUserBody {
   warning: string;
 }
 
+export interface Badge {
+  id: number;
+  key: string;
+  name: string;
+  description: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  createdAt: string;
+}
+
+export interface UserBadge {
+  id: number;
+  badgeId: number;
+  awardedAt: string;
+  badge: Badge;
+}
+
+export interface HuntStep {
+  id: number;
+  huntId: number;
+  orderIndex: number;
+  title: string;
+  description: string;
+  /** @nullable */
+  hint?: string | null;
+}
+
+export interface HuntStepCompletion {
+  huntStepId: number;
+  /** @nullable */
+  notes?: string | null;
+  /** @nullable */
+  photoUrl?: string | null;
+  completedAt: string;
+}
+
+export interface HuntProgress {
+  status: string;
+  startedAt: string;
+  /** @nullable */
+  completedAt?: string | null;
+  completions?: HuntStepCompletion[];
+}
+
+export interface HuntSummary {
+  id: number;
+  title: string;
+  description: string;
+  city: string;
+  theme: string;
+  difficulty: string;
+  estimatedMinutes: number;
+  points: number;
+  active: boolean;
+  stepCount: number;
+  badge?: Badge | null;
+  progress?: HuntProgress | null;
+}
+
+export interface HuntDetail {
+  id: number;
+  title: string;
+  description: string;
+  city: string;
+  theme: string;
+  difficulty: string;
+  estimatedMinutes: number;
+  points: number;
+  active: boolean;
+  saphiraVoiceLine: string;
+  steps: HuntStep[];
+  badge?: Badge | null;
+  progress?: HuntProgress | null;
+}
+
+export interface CompleteHuntStepBody {
+  notes?: string;
+  photoUrl?: string;
+}
+
+export interface HuntCompletionResult {
+  hunt: HuntDetail;
+  pointsAwarded: number;
+  voiceLine: string;
+  alreadyCompleted: boolean;
+  badge?: Badge | null;
+}
+
+export interface HuntStepInput {
+  orderIndex: number;
+  title: string;
+  description: string;
+  hint?: string;
+}
+
+export interface CreateHuntBody {
+  title: string;
+  description: string;
+  city: string;
+  theme: string;
+  difficulty?: string;
+  estimatedMinutes?: number;
+  points?: number;
+  badgeId?: number;
+  saphiraVoiceLine: string;
+  active?: boolean;
+  steps: HuntStepInput[];
+}
+
+export interface UpdateHuntBody {
+  title?: string;
+  description?: string;
+  city?: string;
+  theme?: string;
+  difficulty?: string;
+  estimatedMinutes?: number;
+  points?: number;
+  badgeId?: number;
+  saphiraVoiceLine?: string;
+  active?: boolean;
+  steps?: HuntStepInput[];
+}
+
+export interface CreateBadgeBody {
+  key: string;
+  name: string;
+  description: string;
+  imageUrl?: string;
+}
+
 /**
  * Opaque session token — `Bearer <sid>`.
  */
@@ -685,4 +815,8 @@ export type TextToSpeechBody = {
 export type ListCommunityPostsParams = {
   category?: string;
   userId?: string;
+};
+
+export type ListHuntsParams = {
+  city?: string;
 };

@@ -36,6 +36,8 @@ tags:
     description: Inner Circle community operations
   - name: notifications
     description: User notifications
+  - name: hunts
+    description: City scavenger hunts
 paths:
   /healthz:
     get:
@@ -1419,6 +1421,244 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessMessage"
 
+  /hunts:
+    get:
+      operationId: listHunts
+      tags: [hunts]
+      summary: List active hunts, optionally filtered by city
+      parameters:
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of hunts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HuntSummary"
+
+  /hunts/{id}:
+    get:
+      operationId: getHunt
+      tags: [hunts]
+      summary: Get hunt details with steps and current user's progress
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hunt details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HuntDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /hunts/{id}/start:
+    post:
+      operationId: startHunt
+      tags: [hunts]
+      summary: Mark a hunt as started for the current user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hunt details with progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HuntDetail"
+
+  /hunts/{id}/steps/{stepId}/complete:
+    post:
+      operationId: completeHuntStep
+      tags: [hunts]
+      summary: Mark a step as complete with optional note/photo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: stepId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteHuntStepBody"
+      responses:
+        "200":
+          description: Updated hunt detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HuntDetail"
+
+  /hunts/{id}/complete:
+    post:
+      operationId: completeHunt
+      tags: [hunts]
+      summary: Finalize a hunt — awards points, badge, and returns Saphira voice line
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Completion result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HuntCompletionResult"
+        "400":
+          description: Steps not all complete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /badges:
+    get:
+      operationId: listUserBadges
+      tags: [hunts]
+      summary: List badges earned by the current user
+      responses:
+        "200":
+          description: User's badges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserBadge"
+
+  /admin/hunts:
+    get:
+      operationId: adminListHunts
+      tags: [admin]
+      summary: List all hunts (admin)
+      responses:
+        "200":
+          description: All hunts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HuntDetail"
+    post:
+      operationId: adminCreateHunt
+      tags: [admin]
+      summary: Create a new hunt (with steps)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHuntBody"
+      responses:
+        "201":
+          description: Hunt created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HuntDetail"
+
+  /admin/hunts/{id}:
+    patch:
+      operationId: adminUpdateHunt
+      tags: [admin]
+      summary: Update a hunt (and replace steps if provided)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateHuntBody"
+      responses:
+        "200":
+          description: Hunt updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HuntDetail"
+    delete:
+      operationId: adminDeleteHunt
+      tags: [admin]
+      summary: Delete a hunt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /admin/badges:
+    get:
+      operationId: adminListBadges
+      tags: [admin]
+      summary: List all badges
+      responses:
+        "200":
+          description: All badges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Badge"
+    post:
+      operationId: adminCreateBadge
+      tags: [admin]
+      summary: Create a badge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBadgeBody"
+      responses:
+        "201":
+          description: Badge created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Badge"
+
+
 components:
   parameters:
     AuthorizationSessionHeader:
@@ -2347,4 +2587,261 @@ components:
       required: [warning]
       properties:
         warning:
+          type: string
+    Badge:
+      type: object
+      required: [id, key, name, description, createdAt]
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+
+    UserBadge:
+      type: object
+      required: [id, badgeId, awardedAt, badge]
+      properties:
+        id:
+          type: integer
+        badgeId:
+          type: integer
+        awardedAt:
+          type: string
+          format: date-time
+        badge:
+          $ref: "#/components/schemas/Badge"
+
+    HuntStep:
+      type: object
+      required: [id, huntId, orderIndex, title, description]
+      properties:
+        id:
+          type: integer
+        huntId:
+          type: integer
+        orderIndex:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        hint:
+          type: [string, 'null']
+
+    HuntStepCompletion:
+      type: object
+      required: [huntStepId, completedAt]
+      properties:
+        huntStepId:
+          type: integer
+        notes:
+          type: [string, 'null']
+        photoUrl:
+          type: [string, 'null']
+        completedAt:
+          type: string
+          format: date-time
+
+    HuntProgress:
+      type: object
+      required: [status, startedAt]
+      properties:
+        status:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+        completions:
+          type: array
+          items:
+            $ref: "#/components/schemas/HuntStepCompletion"
+
+    HuntSummary:
+      type: object
+      required: [id, title, description, city, theme, difficulty, estimatedMinutes, points, active, stepCount]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        city:
+          type: string
+        theme:
+          type: string
+        difficulty:
+          type: string
+        estimatedMinutes:
+          type: integer
+        points:
+          type: integer
+        active:
+          type: boolean
+        stepCount:
+          type: integer
+        badge:
+          oneOf:
+            - $ref: "#/components/schemas/Badge"
+            - type: 'null'
+        progress:
+          oneOf:
+            - $ref: "#/components/schemas/HuntProgress"
+            - type: 'null'
+
+    HuntDetail:
+      type: object
+      required: [id, title, description, city, theme, difficulty, estimatedMinutes, points, active, saphiraVoiceLine, steps]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        city:
+          type: string
+        theme:
+          type: string
+        difficulty:
+          type: string
+        estimatedMinutes:
+          type: integer
+        points:
+          type: integer
+        active:
+          type: boolean
+        saphiraVoiceLine:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/HuntStep"
+        badge:
+          oneOf:
+            - $ref: "#/components/schemas/Badge"
+            - type: 'null'
+        progress:
+          oneOf:
+            - $ref: "#/components/schemas/HuntProgress"
+            - type: 'null'
+
+    CompleteHuntStepBody:
+      type: object
+      properties:
+        notes:
+          type: string
+        photoUrl:
+          type: string
+
+    HuntCompletionResult:
+      type: object
+      required: [hunt, pointsAwarded, voiceLine, alreadyCompleted]
+      properties:
+        hunt:
+          $ref: "#/components/schemas/HuntDetail"
+        pointsAwarded:
+          type: integer
+        voiceLine:
+          type: string
+        alreadyCompleted:
+          type: boolean
+        badge:
+          oneOf:
+            - $ref: "#/components/schemas/Badge"
+            - type: 'null'
+
+    HuntStepInput:
+      type: object
+      required: [title, description, orderIndex]
+      properties:
+        orderIndex:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        hint:
+          type: string
+
+    CreateHuntBody:
+      type: object
+      required: [title, description, city, theme, saphiraVoiceLine, steps]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        city:
+          type: string
+        theme:
+          type: string
+        difficulty:
+          type: string
+        estimatedMinutes:
+          type: integer
+        points:
+          type: integer
+        badgeId:
+          type: integer
+        saphiraVoiceLine:
+          type: string
+        active:
+          type: boolean
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/HuntStepInput"
+
+    UpdateHuntBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        city:
+          type: string
+        theme:
+          type: string
+        difficulty:
+          type: string
+        estimatedMinutes:
+          type: integer
+        points:
+          type: integer
+        badgeId:
+          type: integer
+        saphiraVoiceLine:
+          type: string
+        active:
+          type: boolean
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/HuntStepInput"
+
+    CreateBadgeBody:
+      type: object
+      required: [key, name, description]
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        imageUrl:
           type: string

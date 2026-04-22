@@ -12,6 +12,9 @@ import {
   postsTable,
   postCommentsTable,
   moderationReportsTable,
+  huntsTable,
+  huntStepsTable,
+  badgesTable,
 } from "@workspace/db";
 import { conversationsTable } from "@workspace/db";
 import { requireAdmin } from "../middlewares/requireAdmin";
@@ -40,8 +43,16 @@ import {
   AdminSetCommentHiddenBody,
   AdminSetUserBannedBody,
   AdminWarnUserBody,
+  AdminListHuntsResponse,
+  AdminCreateHuntBody,
+  AdminUpdateHuntParams,
+  AdminUpdateHuntBody,
+  AdminDeleteHuntParams,
+  AdminListBadgesResponse,
+  AdminCreateBadgeBody,
 } from "@workspace/api-zod";
 import { serializeEvent, serializeSuggestion } from "./events";
+import { loadHuntDetail } from "./hunts";
 
 const router: IRouter = Router();
 
@@ -406,4 +417,127 @@ router.post("/admin/community/users/:userId/warn", requireAdmin, async (req, res
   res.json({ message: "Warning recorded." });
 });
 
+// ===== Hunts =====
+
+router.get("/admin/hunts", requireAdmin, async (_req, res): Promise<void> => {
+  const hunts = await db.select().from(huntsTable).orderBy(desc(huntsTable.createdAt));
+  const details = await Promise.all(hunts.map((h) => loadHuntDetail(h.id, null)));
+  res.json(AdminListHuntsResponse.parse(details.filter(Boolean)));
+});
+
+router.post("/admin/hunts", requireAdmin, async (req, res): Promise<void> => {
+  const parsed = AdminCreateHuntBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [hunt] = await db.insert(huntsTable).values({
+    title: parsed.data.title,
+    description: parsed.data.description,
+    city: parsed.data.city,
+    theme: parsed.data.theme,
+    difficulty: parsed.data.difficulty ?? "Easy",
+    estimatedMinutes: parsed.data.estimatedMinutes ?? 45,
+    points: parsed.data.points ?? 50,
+    badgeId: parsed.data.badgeId ?? null,
+    saphiraVoiceLine: parsed.data.saphiraVoiceLine,
+    active: parsed.data.active ?? true,
+  }).returning();
+
+  if (parsed.data.steps?.length) {
+    await db.insert(huntStepsTable).values(parsed.data.steps.map((s) => ({
+      huntId: hunt.id,
+      orderIndex: s.orderIndex,
+      title: s.title,
+      description: s.description,
+      hint: s.hint ?? null,
+    })));
+  }
+
+  const detail = await loadHuntDetail(hunt.id, null);
+  res.status(201).json(detail);
+});
+
+router.patch("/admin/hunts/:id", requireAdmin, async (req, res): Promise<void> => {
+  const params = AdminUpdateHuntParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const body = AdminUpdateHuntBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const { steps, ...fields } = body.data;
+  const updates: Record<string, unknown> = { ...fields, updatedAt: new Date() };
+  const [hunt] = await db.update(huntsTable).set(updates).where(eq(huntsTable.id, params.data.id)).returning();
+  if (!hunt) {
+    res.status(404).json({ error: "Hunt not found" });
+    return;
+  }
+
+  if (steps) {
+    await db.delete(huntStepsTable).where(eq(huntStepsTable.huntId, hunt.id));
+    if (steps.length) {
+      await db.insert(huntStepsTable).values(steps.map((s) => ({
+        huntId: hunt.id,
+        orderIndex: s.orderIndex,
+        title: s.title,
+        description: s.description,
+        hint: s.hint ?? null,
+      })));
+    }
+  }
+
+  const detail = await loadHuntDetail(hunt.id, null);
+  res.json(detail);
+});
+
+router.delete("/admin/hunts/:id", requireAdmin, async (req, res): Promise<void> => {
+  const params = AdminDeleteHuntParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  await db.delete(huntStepsTable).where(eq(huntStepsTable.huntId, params.data.id));
+  await db.delete(huntsTable).where(eq(huntsTable.id, params.data.id));
+  res.sendStatus(204);
+});
+
+router.get("/admin/badges", requireAdmin, async (_req, res): Promise<void> => {
+  const badges = await db.select().from(badgesTable).orderBy(desc(badgesTable.createdAt));
+  res.json(AdminListBadgesResponse.parse(badges.map((b) => ({
+    id: b.id,
+    key: b.key,
+    name: b.name,
+    description: b.description,
+    imageUrl: b.imageUrl ?? null,
+    createdAt: b.createdAt instanceof Date ? b.createdAt.toISOString() : b.createdAt,
+  }))));
+});
+
+router.post("/admin/badges", requireAdmin, async (req, res): Promise<void> => {
+  const parsed = AdminCreateBadgeBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [badge] = await db.insert(badgesTable).values({
+    key: parsed.data.key,
+    name: parsed.data.name,
+    description: parsed.data.description,
+    imageUrl: parsed.data.imageUrl ?? null,
+  }).returning();
+  res.status(201).json({
+    id: badge.id,
+    key: badge.key,
+    name: badge.name,
+    description: badge.description,
+    imageUrl: badge.imageUrl ?? null,
+    createdAt: badge.createdAt instanceof Date ? badge.createdAt.toISOString() : badge.createdAt,
+  });
+});
 export default router;

@@ -4,7 +4,7 @@ import { db, usersTable, archetypesTable } from "@workspace/db";
 import { conversationsTable } from "@workspace/db";
 import { messagesTable } from "@workspace/db";
 import { openai } from "@workspace/integrations-openai-ai-server";
-import { ensureCompatibleFormat, voiceChatStream, speechToText } from "@workspace/integrations-openai-ai-server/audio";
+import { ensureCompatibleFormat, voiceChatStream, speechToText, textToSpeechStream } from "@workspace/integrations-openai-ai-server/audio";
 import {
   ListOpenaiConversationsResponse,
   CreateOpenaiConversationBody,
@@ -400,6 +400,40 @@ router.post("/openai/conversations/:id/voice-messages", voiceLimiter, async (req
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error("Voice streaming error:", message);
     res.write(`data: ${JSON.stringify({ error: "Failed to process voice message" })}\n\n`);
+    res.end();
+  }
+});
+
+router.post("/openai/tts", async (req, res): Promise<void> => {
+  if (!requireAuth(req, res)) return;
+
+  const text = String(req.body?.text ?? "").trim();
+  if (!text) {
+    res.status(400).json({ error: "text is required" });
+    return;
+  }
+  if (text.length > 2000) {
+    res.status(413).json({ error: "Text too long" });
+    return;
+  }
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+
+  try {
+    const stream = await textToSpeechStream(text, "shimmer");
+    let seq = 0;
+    for await (const chunk of stream) {
+      res.write(`data: ${JSON.stringify({ type: "audio", seq, audio: chunk })}\n\n`);
+      seq += 1;
+    }
+    res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
+    res.end();
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error("TTS streaming error:", message);
+    res.write(`data: ${JSON.stringify({ error: "Failed to synthesize speech" })}\n\n`);
     res.end();
   }
 });

@@ -35,17 +35,21 @@ import type {
   ArchetypeAssessmentBody,
   ArchetypeResult,
   AuthUserEnvelope,
+  Badge,
   BeginBrowserLoginParams,
   Challenge,
   CommunityComment,
   CommunityPost,
   CompleteChallengeBody,
+  CompleteHuntStepBody,
+  CreateBadgeBody,
   CreateChallengeBody,
   CreateCommunityCommentBody,
   CreateCommunityPostBody,
   CreateCommunityReportBody,
   CreateEventBody,
   CreateEventSuggestionBody,
+  CreateHuntBody,
   CreateOpenaiConversationBody,
   CreateUserBlockBody,
   ErrorEnvelope,
@@ -56,9 +60,13 @@ import type {
   GetLeaderboardParams,
   HandleBrowserLoginCallbackParams,
   HealthStatus,
+  HuntCompletionResult,
+  HuntDetail,
+  HuntSummary,
   LeaderboardResponse,
   ListCommunityPostsParams,
   ListEventsParams,
+  ListHuntsParams,
   LogoutSuccess,
   MarkNotificationsReadBody,
   MobileTokenExchangeRequest,
@@ -76,7 +84,9 @@ import type {
   TextToSpeechBody,
   UpdateChallengeBody,
   UpdateEventBody,
+  UpdateHuntBody,
   UpdateUserBody,
+  UserBadge,
   UserChallenge,
   UserNotification,
   UserProfile,
@@ -5806,4 +5816,999 @@ export const useAdminWarnUser = <
   TContext
 > => {
   return useMutation(getAdminWarnUserMutationOptions(options));
+};
+
+/**
+ * @summary List active hunts, optionally filtered by city
+ */
+export const getListHuntsUrl = (params?: ListHuntsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/hunts?${stringifiedParams}`
+    : `/api/hunts`;
+};
+
+export const listHunts = async (
+  params?: ListHuntsParams,
+  options?: RequestInit,
+): Promise<HuntSummary[]> => {
+  return customFetch<HuntSummary[]>(getListHuntsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListHuntsQueryKey = (params?: ListHuntsParams) => {
+  return [`/api/hunts`, ...(params ? [params] : [])] as const;
+};
+
+export const getListHuntsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listHunts>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListHuntsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listHunts>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListHuntsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listHunts>>> = ({
+    signal,
+  }) => listHunts(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listHunts>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListHuntsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listHunts>>
+>;
+export type ListHuntsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List active hunts, optionally filtered by city
+ */
+
+export function useListHunts<
+  TData = Awaited<ReturnType<typeof listHunts>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListHuntsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listHunts>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListHuntsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get hunt details with steps and current user's progress
+ */
+export const getGetHuntUrl = (id: number) => {
+  return `/api/hunts/${id}`;
+};
+
+export const getHunt = async (
+  id: number,
+  options?: RequestInit,
+): Promise<HuntDetail> => {
+  return customFetch<HuntDetail>(getGetHuntUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetHuntQueryKey = (id: number) => {
+  return [`/api/hunts/${id}`] as const;
+};
+
+export const getGetHuntQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHunt>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getHunt>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetHuntQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getHunt>>> = ({
+    signal,
+  }) => getHunt(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getHunt>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetHuntQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHunt>>
+>;
+export type GetHuntQueryError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Get hunt details with steps and current user's progress
+ */
+
+export function useGetHunt<
+  TData = Awaited<ReturnType<typeof getHunt>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getHunt>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetHuntQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Mark a hunt as started for the current user
+ */
+export const getStartHuntUrl = (id: number) => {
+  return `/api/hunts/${id}/start`;
+};
+
+export const startHunt = async (
+  id: number,
+  options?: RequestInit,
+): Promise<HuntDetail> => {
+  return customFetch<HuntDetail>(getStartHuntUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getStartHuntMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startHunt>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startHunt>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["startHunt"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startHunt>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return startHunt(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartHuntMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startHunt>>
+>;
+
+export type StartHuntMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Mark a hunt as started for the current user
+ */
+export const useStartHunt = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startHunt>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof startHunt>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getStartHuntMutationOptions(options));
+};
+
+/**
+ * @summary Mark a step as complete with optional note/photo
+ */
+export const getCompleteHuntStepUrl = (id: number, stepId: number) => {
+  return `/api/hunts/${id}/steps/${stepId}/complete`;
+};
+
+export const completeHuntStep = async (
+  id: number,
+  stepId: number,
+  completeHuntStepBody?: CompleteHuntStepBody,
+  options?: RequestInit,
+): Promise<HuntDetail> => {
+  return customFetch<HuntDetail>(getCompleteHuntStepUrl(id, stepId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(completeHuntStepBody),
+  });
+};
+
+export const getCompleteHuntStepMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof completeHuntStep>>,
+    TError,
+    { id: number; stepId: number; data: BodyType<CompleteHuntStepBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof completeHuntStep>>,
+  TError,
+  { id: number; stepId: number; data: BodyType<CompleteHuntStepBody> },
+  TContext
+> => {
+  const mutationKey = ["completeHuntStep"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof completeHuntStep>>,
+    { id: number; stepId: number; data: BodyType<CompleteHuntStepBody> }
+  > = (props) => {
+    const { id, stepId, data } = props ?? {};
+
+    return completeHuntStep(id, stepId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CompleteHuntStepMutationResult = NonNullable<
+  Awaited<ReturnType<typeof completeHuntStep>>
+>;
+export type CompleteHuntStepMutationBody = BodyType<CompleteHuntStepBody>;
+export type CompleteHuntStepMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Mark a step as complete with optional note/photo
+ */
+export const useCompleteHuntStep = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof completeHuntStep>>,
+    TError,
+    { id: number; stepId: number; data: BodyType<CompleteHuntStepBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof completeHuntStep>>,
+  TError,
+  { id: number; stepId: number; data: BodyType<CompleteHuntStepBody> },
+  TContext
+> => {
+  return useMutation(getCompleteHuntStepMutationOptions(options));
+};
+
+/**
+ * @summary Finalize a hunt — awards points, badge, and returns Saphira voice line
+ */
+export const getCompleteHuntUrl = (id: number) => {
+  return `/api/hunts/${id}/complete`;
+};
+
+export const completeHunt = async (
+  id: number,
+  options?: RequestInit,
+): Promise<HuntCompletionResult> => {
+  return customFetch<HuntCompletionResult>(getCompleteHuntUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCompleteHuntMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof completeHunt>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof completeHunt>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["completeHunt"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof completeHunt>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return completeHunt(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CompleteHuntMutationResult = NonNullable<
+  Awaited<ReturnType<typeof completeHunt>>
+>;
+
+export type CompleteHuntMutationError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Finalize a hunt — awards points, badge, and returns Saphira voice line
+ */
+export const useCompleteHunt = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof completeHunt>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof completeHunt>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getCompleteHuntMutationOptions(options));
+};
+
+/**
+ * @summary List badges earned by the current user
+ */
+export const getListUserBadgesUrl = () => {
+  return `/api/badges`;
+};
+
+export const listUserBadges = async (
+  options?: RequestInit,
+): Promise<UserBadge[]> => {
+  return customFetch<UserBadge[]>(getListUserBadgesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListUserBadgesQueryKey = () => {
+  return [`/api/badges`] as const;
+};
+
+export const getListUserBadgesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUserBadges>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listUserBadges>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListUserBadgesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listUserBadges>>> = ({
+    signal,
+  }) => listUserBadges({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUserBadges>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListUserBadgesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUserBadges>>
+>;
+export type ListUserBadgesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List badges earned by the current user
+ */
+
+export function useListUserBadges<
+  TData = Awaited<ReturnType<typeof listUserBadges>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listUserBadges>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListUserBadgesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List all hunts (admin)
+ */
+export const getAdminListHuntsUrl = () => {
+  return `/api/admin/hunts`;
+};
+
+export const adminListHunts = async (
+  options?: RequestInit,
+): Promise<HuntDetail[]> => {
+  return customFetch<HuntDetail[]>(getAdminListHuntsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminListHuntsQueryKey = () => {
+  return [`/api/admin/hunts`] as const;
+};
+
+export const getAdminListHuntsQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminListHunts>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListHunts>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminListHuntsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListHunts>>> = ({
+    signal,
+  }) => adminListHunts({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminListHunts>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AdminListHuntsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminListHunts>>
+>;
+export type AdminListHuntsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all hunts (admin)
+ */
+
+export function useAdminListHunts<
+  TData = Awaited<ReturnType<typeof adminListHunts>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListHunts>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAdminListHuntsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new hunt (with steps)
+ */
+export const getAdminCreateHuntUrl = () => {
+  return `/api/admin/hunts`;
+};
+
+export const adminCreateHunt = async (
+  createHuntBody: CreateHuntBody,
+  options?: RequestInit,
+): Promise<HuntDetail> => {
+  return customFetch<HuntDetail>(getAdminCreateHuntUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createHuntBody),
+  });
+};
+
+export const getAdminCreateHuntMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCreateHunt>>,
+    TError,
+    { data: BodyType<CreateHuntBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCreateHunt>>,
+  TError,
+  { data: BodyType<CreateHuntBody> },
+  TContext
+> => {
+  const mutationKey = ["adminCreateHunt"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCreateHunt>>,
+    { data: BodyType<CreateHuntBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCreateHunt(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCreateHuntMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCreateHunt>>
+>;
+export type AdminCreateHuntMutationBody = BodyType<CreateHuntBody>;
+export type AdminCreateHuntMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new hunt (with steps)
+ */
+export const useAdminCreateHunt = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCreateHunt>>,
+    TError,
+    { data: BodyType<CreateHuntBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminCreateHunt>>,
+  TError,
+  { data: BodyType<CreateHuntBody> },
+  TContext
+> => {
+  return useMutation(getAdminCreateHuntMutationOptions(options));
+};
+
+/**
+ * @summary Update a hunt (and replace steps if provided)
+ */
+export const getAdminUpdateHuntUrl = (id: number) => {
+  return `/api/admin/hunts/${id}`;
+};
+
+export const adminUpdateHunt = async (
+  id: number,
+  updateHuntBody: UpdateHuntBody,
+  options?: RequestInit,
+): Promise<HuntDetail> => {
+  return customFetch<HuntDetail>(getAdminUpdateHuntUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateHuntBody),
+  });
+};
+
+export const getAdminUpdateHuntMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminUpdateHunt>>,
+    TError,
+    { id: number; data: BodyType<UpdateHuntBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminUpdateHunt>>,
+  TError,
+  { id: number; data: BodyType<UpdateHuntBody> },
+  TContext
+> => {
+  const mutationKey = ["adminUpdateHunt"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminUpdateHunt>>,
+    { id: number; data: BodyType<UpdateHuntBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return adminUpdateHunt(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminUpdateHuntMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminUpdateHunt>>
+>;
+export type AdminUpdateHuntMutationBody = BodyType<UpdateHuntBody>;
+export type AdminUpdateHuntMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a hunt (and replace steps if provided)
+ */
+export const useAdminUpdateHunt = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminUpdateHunt>>,
+    TError,
+    { id: number; data: BodyType<UpdateHuntBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminUpdateHunt>>,
+  TError,
+  { id: number; data: BodyType<UpdateHuntBody> },
+  TContext
+> => {
+  return useMutation(getAdminUpdateHuntMutationOptions(options));
+};
+
+/**
+ * @summary Delete a hunt
+ */
+export const getAdminDeleteHuntUrl = (id: number) => {
+  return `/api/admin/hunts/${id}`;
+};
+
+export const adminDeleteHunt = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getAdminDeleteHuntUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminDeleteHuntMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminDeleteHunt>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminDeleteHunt>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["adminDeleteHunt"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminDeleteHunt>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminDeleteHunt(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminDeleteHuntMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminDeleteHunt>>
+>;
+
+export type AdminDeleteHuntMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a hunt
+ */
+export const useAdminDeleteHunt = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminDeleteHunt>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminDeleteHunt>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getAdminDeleteHuntMutationOptions(options));
+};
+
+/**
+ * @summary List all badges
+ */
+export const getAdminListBadgesUrl = () => {
+  return `/api/admin/badges`;
+};
+
+export const adminListBadges = async (
+  options?: RequestInit,
+): Promise<Badge[]> => {
+  return customFetch<Badge[]>(getAdminListBadgesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminListBadgesQueryKey = () => {
+  return [`/api/admin/badges`] as const;
+};
+
+export const getAdminListBadgesQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminListBadges>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListBadges>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminListBadgesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListBadges>>> = ({
+    signal,
+  }) => adminListBadges({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminListBadges>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AdminListBadgesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminListBadges>>
+>;
+export type AdminListBadgesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all badges
+ */
+
+export function useAdminListBadges<
+  TData = Awaited<ReturnType<typeof adminListBadges>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListBadges>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAdminListBadgesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a badge
+ */
+export const getAdminCreateBadgeUrl = () => {
+  return `/api/admin/badges`;
+};
+
+export const adminCreateBadge = async (
+  createBadgeBody: CreateBadgeBody,
+  options?: RequestInit,
+): Promise<Badge> => {
+  return customFetch<Badge>(getAdminCreateBadgeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createBadgeBody),
+  });
+};
+
+export const getAdminCreateBadgeMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCreateBadge>>,
+    TError,
+    { data: BodyType<CreateBadgeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCreateBadge>>,
+  TError,
+  { data: BodyType<CreateBadgeBody> },
+  TContext
+> => {
+  const mutationKey = ["adminCreateBadge"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCreateBadge>>,
+    { data: BodyType<CreateBadgeBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCreateBadge(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCreateBadgeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCreateBadge>>
+>;
+export type AdminCreateBadgeMutationBody = BodyType<CreateBadgeBody>;
+export type AdminCreateBadgeMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a badge
+ */
+export const useAdminCreateBadge = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCreateBadge>>,
+    TError,
+    { data: BodyType<CreateBadgeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminCreateBadge>>,
+  TError,
+  { data: BodyType<CreateBadgeBody> },
+  TContext
+> => {
+  return useMutation(getAdminCreateBadgeMutationOptions(options));
 };

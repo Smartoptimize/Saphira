@@ -12,3 +12,4 @@ export * from "./messages";
 export * from "./coachReports";
 export * from "./events";
 export * from "./community";
+export * from "./hunts";

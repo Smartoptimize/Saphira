@@ -50,7 +50,8 @@ artifacts-monorepo/
 - **Dating Energy Score**: Gamified progress tracking (score, streak, level)
 - **City-based Events**: Social practice events filtered by city
 - **TTS Voice Touches**: Dashboard greeting, archetype reveal, challenge completion congrats
-- **Coming Soon**: Community, Hunts, Leaderboards, Store, Match Insight
+- **City Scavenger Hunts**: Curated multi-step IRL micro-missions per launch city (Coffee Shop Confidence, Bookstore Banter, Park Presence, Weekend Market Mingle). Users start a hunt, complete ordered steps with optional notes/photo URL, then earn Dating Energy + a badge + a Saphira voice congrats (TTS via `/api/openai/tts` SSE). 4 hunts × 8 cities seeded.
+- **Coming Soon**: Community, Leaderboards, Store, Match Insight
 - **Admin Dashboard**: Stats, CRUD for challenges/events, user management
 
 ## Voice Architecture

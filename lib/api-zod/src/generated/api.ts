@@ -1179,3 +1179,551 @@ export const AdminWarnUserBody = zod.object({
 export const AdminWarnUserResponse = zod.object({
   message: zod.string(),
 });
+
+/**
+ * @summary List active hunts, optionally filtered by city
+ */
+export const ListHuntsQueryParams = zod.object({
+  city: zod.coerce.string().optional(),
+});
+
+export const ListHuntsResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string(),
+  city: zod.string(),
+  theme: zod.string(),
+  difficulty: zod.string(),
+  estimatedMinutes: zod.number(),
+  points: zod.number(),
+  active: zod.boolean(),
+  stepCount: zod.number(),
+  badge: zod
+    .union([
+      zod.object({
+        id: zod.number(),
+        key: zod.string(),
+        name: zod.string(),
+        description: zod.string(),
+        imageUrl: zod.string().nullish(),
+        createdAt: zod.string().datetime({}),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  progress: zod
+    .union([
+      zod.object({
+        status: zod.string(),
+        startedAt: zod.string().datetime({}),
+        completedAt: zod.string().datetime({}).nullish(),
+        completions: zod
+          .array(
+            zod.object({
+              huntStepId: zod.number(),
+              notes: zod.string().nullish(),
+              photoUrl: zod.string().nullish(),
+              completedAt: zod.string().datetime({}),
+            }),
+          )
+          .optional(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+});
+export const ListHuntsResponse = zod.array(ListHuntsResponseItem);
+
+/**
+ * @summary Get hunt details with steps and current user's progress
+ */
+export const GetHuntParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetHuntResponse = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string(),
+  city: zod.string(),
+  theme: zod.string(),
+  difficulty: zod.string(),
+  estimatedMinutes: zod.number(),
+  points: zod.number(),
+  active: zod.boolean(),
+  saphiraVoiceLine: zod.string(),
+  steps: zod.array(
+    zod.object({
+      id: zod.number(),
+      huntId: zod.number(),
+      orderIndex: zod.number(),
+      title: zod.string(),
+      description: zod.string(),
+      hint: zod.string().nullish(),
+    }),
+  ),
+  badge: zod
+    .union([
+      zod.object({
+        id: zod.number(),
+        key: zod.string(),
+        name: zod.string(),
+        description: zod.string(),
+        imageUrl: zod.string().nullish(),
+        createdAt: zod.string().datetime({}),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  progress: zod
+    .union([
+      zod.object({
+        status: zod.string(),
+        startedAt: zod.string().datetime({}),
+        completedAt: zod.string().datetime({}).nullish(),
+        completions: zod
+          .array(
+            zod.object({
+              huntStepId: zod.number(),
+              notes: zod.string().nullish(),
+              photoUrl: zod.string().nullish(),
+              completedAt: zod.string().datetime({}),
+            }),
+          )
+          .optional(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+});
+
+/**
+ * @summary Mark a hunt as started for the current user
+ */
+export const StartHuntParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const StartHuntResponse = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string(),
+  city: zod.string(),
+  theme: zod.string(),
+  difficulty: zod.string(),
+  estimatedMinutes: zod.number(),
+  points: zod.number(),
+  active: zod.boolean(),
+  saphiraVoiceLine: zod.string(),
+  steps: zod.array(
+    zod.object({
+      id: zod.number(),
+      huntId: zod.number(),
+      orderIndex: zod.number(),
+      title: zod.string(),
+      description: zod.string(),
+      hint: zod.string().nullish(),
+    }),
+  ),
+  badge: zod
+    .union([
+      zod.object({
+        id: zod.number(),
+        key: zod.string(),
+        name: zod.string(),
+        description: zod.string(),
+        imageUrl: zod.string().nullish(),
+        createdAt: zod.string().datetime({}),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  progress: zod
+    .union([
+      zod.object({
+        status: zod.string(),
+        startedAt: zod.string().datetime({}),
+        completedAt: zod.string().datetime({}).nullish(),
+        completions: zod
+          .array(
+            zod.object({
+              huntStepId: zod.number(),
+              notes: zod.string().nullish(),
+              photoUrl: zod.string().nullish(),
+              completedAt: zod.string().datetime({}),
+            }),
+          )
+          .optional(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+});
+
+/**
+ * @summary Mark a step as complete with optional note/photo
+ */
+export const CompleteHuntStepParams = zod.object({
+  id: zod.coerce.number(),
+  stepId: zod.coerce.number(),
+});
+
+export const CompleteHuntStepBody = zod.object({
+  notes: zod.string().optional(),
+  photoUrl: zod.string().optional(),
+});
+
+export const CompleteHuntStepResponse = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string(),
+  city: zod.string(),
+  theme: zod.string(),
+  difficulty: zod.string(),
+  estimatedMinutes: zod.number(),
+  points: zod.number(),
+  active: zod.boolean(),
+  saphiraVoiceLine: zod.string(),
+  steps: zod.array(
+    zod.object({
+      id: zod.number(),
+      huntId: zod.number(),
+      orderIndex: zod.number(),
+      title: zod.string(),
+      description: zod.string(),
+      hint: zod.string().nullish(),
+    }),
+  ),
+  badge: zod
+    .union([
+      zod.object({
+        id: zod.number(),
+        key: zod.string(),
+        name: zod.string(),
+        description: zod.string(),
+        imageUrl: zod.string().nullish(),
+        createdAt: zod.string().datetime({}),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  progress: zod
+    .union([
+      zod.object({
+        status: zod.string(),
+        startedAt: zod.string().datetime({}),
+        completedAt: zod.string().datetime({}).nullish(),
+        completions: zod
+          .array(
+            zod.object({
+              huntStepId: zod.number(),
+              notes: zod.string().nullish(),
+              photoUrl: zod.string().nullish(),
+              completedAt: zod.string().datetime({}),
+            }),
+          )
+          .optional(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+});
+
+/**
+ * @summary Finalize a hunt — awards points, badge, and returns Saphira voice line
+ */
+export const CompleteHuntParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const CompleteHuntResponse = zod.object({
+  hunt: zod.object({
+    id: zod.number(),
+    title: zod.string(),
+    description: zod.string(),
+    city: zod.string(),
+    theme: zod.string(),
+    difficulty: zod.string(),
+    estimatedMinutes: zod.number(),
+    points: zod.number(),
+    active: zod.boolean(),
+    saphiraVoiceLine: zod.string(),
+    steps: zod.array(
+      zod.object({
+        id: zod.number(),
+        huntId: zod.number(),
+        orderIndex: zod.number(),
+        title: zod.string(),
+        description: zod.string(),
+        hint: zod.string().nullish(),
+      }),
+    ),
+    badge: zod
+      .union([
+        zod.object({
+          id: zod.number(),
+          key: zod.string(),
+          name: zod.string(),
+          description: zod.string(),
+          imageUrl: zod.string().nullish(),
+          createdAt: zod.string().datetime({}),
+        }),
+        zod.null(),
+      ])
+      .optional(),
+    progress: zod
+      .union([
+        zod.object({
+          status: zod.string(),
+          startedAt: zod.string().datetime({}),
+          completedAt: zod.string().datetime({}).nullish(),
+          completions: zod
+            .array(
+              zod.object({
+                huntStepId: zod.number(),
+                notes: zod.string().nullish(),
+                photoUrl: zod.string().nullish(),
+                completedAt: zod.string().datetime({}),
+              }),
+            )
+            .optional(),
+        }),
+        zod.null(),
+      ])
+      .optional(),
+  }),
+  pointsAwarded: zod.number(),
+  voiceLine: zod.string(),
+  alreadyCompleted: zod.boolean(),
+  badge: zod
+    .union([
+      zod.object({
+        id: zod.number(),
+        key: zod.string(),
+        name: zod.string(),
+        description: zod.string(),
+        imageUrl: zod.string().nullish(),
+        createdAt: zod.string().datetime({}),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+});
+
+/**
+ * @summary List badges earned by the current user
+ */
+export const ListUserBadgesResponseItem = zod.object({
+  id: zod.number(),
+  badgeId: zod.number(),
+  awardedAt: zod.string().datetime({}),
+  badge: zod.object({
+    id: zod.number(),
+    key: zod.string(),
+    name: zod.string(),
+    description: zod.string(),
+    imageUrl: zod.string().nullish(),
+    createdAt: zod.string().datetime({}),
+  }),
+});
+export const ListUserBadgesResponse = zod.array(ListUserBadgesResponseItem);
+
+/**
+ * @summary List all hunts (admin)
+ */
+export const AdminListHuntsResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string(),
+  city: zod.string(),
+  theme: zod.string(),
+  difficulty: zod.string(),
+  estimatedMinutes: zod.number(),
+  points: zod.number(),
+  active: zod.boolean(),
+  saphiraVoiceLine: zod.string(),
+  steps: zod.array(
+    zod.object({
+      id: zod.number(),
+      huntId: zod.number(),
+      orderIndex: zod.number(),
+      title: zod.string(),
+      description: zod.string(),
+      hint: zod.string().nullish(),
+    }),
+  ),
+  badge: zod
+    .union([
+      zod.object({
+        id: zod.number(),
+        key: zod.string(),
+        name: zod.string(),
+        description: zod.string(),
+        imageUrl: zod.string().nullish(),
+        createdAt: zod.string().datetime({}),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  progress: zod
+    .union([
+      zod.object({
+        status: zod.string(),
+        startedAt: zod.string().datetime({}),
+        completedAt: zod.string().datetime({}).nullish(),
+        completions: zod
+          .array(
+            zod.object({
+              huntStepId: zod.number(),
+              notes: zod.string().nullish(),
+              photoUrl: zod.string().nullish(),
+              completedAt: zod.string().datetime({}),
+            }),
+          )
+          .optional(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+});
+export const AdminListHuntsResponse = zod.array(AdminListHuntsResponseItem);
+
+/**
+ * @summary Create a new hunt (with steps)
+ */
+export const AdminCreateHuntBody = zod.object({
+  title: zod.string(),
+  description: zod.string(),
+  city: zod.string(),
+  theme: zod.string(),
+  difficulty: zod.string().optional(),
+  estimatedMinutes: zod.number().optional(),
+  points: zod.number().optional(),
+  badgeId: zod.number().optional(),
+  saphiraVoiceLine: zod.string(),
+  active: zod.boolean().optional(),
+  steps: zod.array(
+    zod.object({
+      orderIndex: zod.number(),
+      title: zod.string(),
+      description: zod.string(),
+      hint: zod.string().optional(),
+    }),
+  ),
+});
+
+/**
+ * @summary Update a hunt (and replace steps if provided)
+ */
+export const AdminUpdateHuntParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AdminUpdateHuntBody = zod.object({
+  title: zod.string().optional(),
+  description: zod.string().optional(),
+  city: zod.string().optional(),
+  theme: zod.string().optional(),
+  difficulty: zod.string().optional(),
+  estimatedMinutes: zod.number().optional(),
+  points: zod.number().optional(),
+  badgeId: zod.number().optional(),
+  saphiraVoiceLine: zod.string().optional(),
+  active: zod.boolean().optional(),
+  steps: zod
+    .array(
+      zod.object({
+        orderIndex: zod.number(),
+        title: zod.string(),
+        description: zod.string(),
+        hint: zod.string().optional(),
+      }),
+    )
+    .optional(),
+});
+
+export const AdminUpdateHuntResponse = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string(),
+  city: zod.string(),
+  theme: zod.string(),
+  difficulty: zod.string(),
+  estimatedMinutes: zod.number(),
+  points: zod.number(),
+  active: zod.boolean(),
+  saphiraVoiceLine: zod.string(),
+  steps: zod.array(
+    zod.object({
+      id: zod.number(),
+      huntId: zod.number(),
+      orderIndex: zod.number(),
+      title: zod.string(),
+      description: zod.string(),
+      hint: zod.string().nullish(),
+    }),
+  ),
+  badge: zod
+    .union([
+      zod.object({
+        id: zod.number(),
+        key: zod.string(),
+        name: zod.string(),
+        description: zod.string(),
+        imageUrl: zod.string().nullish(),
+        createdAt: zod.string().datetime({}),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  progress: zod
+    .union([
+      zod.object({
+        status: zod.string(),
+        startedAt: zod.string().datetime({}),
+        completedAt: zod.string().datetime({}).nullish(),
+        completions: zod
+          .array(
+            zod.object({
+              huntStepId: zod.number(),
+              notes: zod.string().nullish(),
+              photoUrl: zod.string().nullish(),
+              completedAt: zod.string().datetime({}),
+            }),
+          )
+          .optional(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+});
+
+/**
+ * @summary Delete a hunt
+ */
+export const AdminDeleteHuntParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary List all badges
+ */
+export const AdminListBadgesResponseItem = zod.object({
+  id: zod.number(),
+  key: zod.string(),
+  name: zod.string(),
+  description: zod.string(),
+  imageUrl: zod.string().nullish(),
+  createdAt: zod.string().datetime({}),
+});
+export const AdminListBadgesResponse = zod.array(AdminListBadgesResponseItem);
+
+/**
+ * @summary Create a badge
+ */
+export const AdminCreateBadgeBody = zod.object({
+  key: zod.string(),
+  name: zod.string(),
+  description: zod.string(),
+  imageUrl: zod.string().optional(),
+});

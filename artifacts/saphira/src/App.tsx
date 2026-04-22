@@ -17,6 +17,7 @@ import Dashboard from "@/pages/Dashboard";
 import Coach from "@/pages/Coach";
 import Challenges from "@/pages/Challenges";
 import Events from "@/pages/Events";
+import Hunts from "@/pages/Hunts";
 import Profile from "@/pages/Profile";
 import Admin from "@/pages/Admin";
 import ComingSoon from "@/pages/ComingSoon";
@@ -96,7 +97,7 @@ function AuthGuard() {
         <Route path="/notifications" component={Notifications} />
 
         {/* Coming Soon Features */}
-        <Route path="/hunts" component={ComingSoon} />
+        <Route path="/hunts" component={Hunts} />
         <Route path="/store" component={ComingSoon} />
         <Route path="/match-insight" component={ComingSoon} />
 
