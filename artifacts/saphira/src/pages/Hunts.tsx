@@ -381,6 +381,7 @@ function StepRow({
   const [expanded, setExpanded] = useState(!done && !locked);
   const [notes, setNotes] = useState("");
   const [photoPath, setPhotoPath] = useState("");
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const { uploadFile, isUploading, progress, error: uploadError } = useUpload({
     onSuccess: (resp) => setPhotoPath(resp.objectPath),
@@ -482,11 +483,18 @@ function StepRow({
             )}
             {photoPath && previewUrl && (
               <div className="relative rounded-lg overflow-hidden border border-white/10">
-                <img
-                  src={previewUrl}
-                  alt="Step photo preview"
-                  className="w-full max-h-64 object-cover"
-                />
+                <button
+                  type="button"
+                  onClick={() => setLightboxUrl(previewUrl)}
+                  className="block w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  aria-label="View photo full size"
+                >
+                  <img
+                    src={previewUrl}
+                    alt="Step photo preview"
+                    className="w-full max-h-64 object-cover"
+                  />
+                </button>
                 <button
                   type="button"
                   onClick={() => setPhotoPath("")}
@@ -518,20 +526,74 @@ function StepRow({
       {done && (completion?.notes || completedPhotoUrl) && (
         <div className="mt-3 space-y-2 pl-11">
           {completedPhotoUrl && (
-            <div className="rounded-lg overflow-hidden border border-emerald-400/20">
+            <button
+              type="button"
+              onClick={() => setLightboxUrl(completedPhotoUrl)}
+              className="block w-full rounded-lg overflow-hidden border border-emerald-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              aria-label="View your photo full size"
+            >
               <img
                 src={completedPhotoUrl}
                 alt="Your photo for this step"
                 className="w-full max-h-64 object-cover"
               />
-            </div>
+            </button>
           )}
           {completion?.notes && (
             <p className="text-xs text-foreground/70 italic">"{completion.notes}"</p>
           )}
         </div>
       )}
+
+      {lightboxUrl && (
+        <PhotoLightbox url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
+      )}
     </li>
+  );
+}
+
+function PhotoLightbox({ url, onClose }: { url: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        e.preventDefault();
+        onClose();
+      }
+    };
+    // Capture phase so we run before Radix Dialog's document-level listener
+    document.addEventListener("keydown", onKey, true);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Photo full view"
+      onClick={onClose}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 cursor-zoom-out animate-in fade-in"
+    >
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); onClose(); }}
+        className="absolute top-4 right-4 bg-white/10 hover:bg-white/20 text-white rounded-full p-2"
+        aria-label="Close"
+      >
+        <X className="w-5 h-5" />
+      </button>
+      <img
+        src={url}
+        alt="Full size"
+        onClick={(e) => e.stopPropagation()}
+        className="max-w-full max-h-full object-contain rounded-lg cursor-default"
+      />
+    </div>
   );
 }
 
