@@ -96,6 +96,8 @@ export * from "./updateChallengeBody";
 export * from "./updateEventBody";
 export * from "./updateHuntBody";
 export * from "./updateUserBody";
+export * from "./uploadUrlRequest";
+export * from "./uploadUrlResponse";
 export * from "./userBadge";
 export * from "./userChallenge";
 export * from "./userNotification";

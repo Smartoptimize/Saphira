@@ -42,6 +42,7 @@
     "@tanstack/react-query": "catalog:",
     "@workspace/api-client-react": "workspace:*",
     "@workspace/integrations-openai-ai-react": "workspace:*",
+    "@workspace/object-storage-web": "workspace:*",
     "@workspace/replit-auth-web": "workspace:*",
     "agora-rtc-sdk-ng": "^4.24.3",
     "class-variance-authority": "catalog:",

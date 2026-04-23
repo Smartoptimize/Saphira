@@ -14,11 +14,12 @@ import {
   type HuntStep,
 } from "@workspace/api-client-react";
 import { useAudioPlayback } from "@workspace/integrations-openai-ai-react";
-import { Card, Button, Badge, AnimatedSection, Textarea, Input, Label } from "@/components/ui";
+import { useUpload } from "@workspace/object-storage-web";
+import { Card, Button, Badge, AnimatedSection, Textarea, Label } from "@/components/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   MapPin, Sparkles, Filter, Trophy, Clock, Compass, CheckCircle2,
-  Circle, Lock, Loader2, Volume2, Award, ChevronRight,
+  Circle, Lock, Loader2, Volume2, Award, ChevronRight, Camera, X,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -236,6 +237,13 @@ function HuntBody({ hunt, onClose }: { hunt: HuntDetail; onClose: () => void }) 
     () => new Set((hunt.progress?.completions ?? []).map((c) => c.huntStepId)),
     [hunt.progress],
   );
+  const completionsByStep = useMemo(() => {
+    const m = new Map<number, { photoUrl: string | null; notes: string | null }>();
+    (hunt.progress?.completions ?? []).forEach((c) => {
+      m.set(c.huntStepId, { photoUrl: c.photoUrl ?? null, notes: c.notes ?? null });
+    });
+    return m;
+  }, [hunt.progress]);
   const sortedSteps = useMemo(
     () => [...hunt.steps].sort((a, b) => a.orderIndex - b.orderIndex),
     [hunt.steps],
@@ -319,6 +327,7 @@ function HuntBody({ hunt, onClose }: { hunt: HuntDetail; onClose: () => void }) 
                 locked={!isDone && !prevDone}
                 disabled={isCompleted}
                 pending={stepMutation.isPending}
+                completion={completionsByStep.get(step.id) ?? null}
                 onComplete={(notes, photoUrl) => handleStepComplete(step, notes, photoUrl)}
               />
             );
@@ -358,7 +367,7 @@ function HuntBody({ hunt, onClose }: { hunt: HuntDetail; onClose: () => void }) 
 }
 
 function StepRow({
-  index, step, done, locked, disabled, pending, onComplete,
+  index, step, done, locked, disabled, pending, completion, onComplete,
 }: {
   index: number;
   step: HuntStep;
@@ -366,15 +375,34 @@ function StepRow({
   locked: boolean;
   disabled: boolean;
   pending: boolean;
+  completion: { photoUrl: string | null; notes: string | null } | null;
   onComplete: (notes: string, photoUrl: string) => void;
 }) {
   const [expanded, setExpanded] = useState(!done && !locked);
   const [notes, setNotes] = useState("");
-  const [photoUrl, setPhotoUrl] = useState("");
+  const [photoPath, setPhotoPath] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const { uploadFile, isUploading, progress, error: uploadError } = useUpload({
+    onSuccess: (resp) => setPhotoPath(resp.objectPath),
+  });
 
   useEffect(() => {
     setExpanded(!done && !locked);
   }, [done, locked]);
+
+  const handlePickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) void uploadFile(file);
+    // Allow re-selecting the same file later
+    e.target.value = "";
+  };
+
+  const previewUrl = photoPath ? `/api/storage${photoPath}` : "";
+  const completedPhotoUrl = completion?.photoUrl
+    ? (completion.photoUrl.startsWith("/objects/")
+        ? `/api/storage${completion.photoUrl}`
+        : completion.photoUrl)
+    : "";
 
   return (
     <li
@@ -414,7 +442,7 @@ function StepRow({
       </div>
 
       {expanded && !done && !locked && !disabled && (
-        <div className="mt-3 space-y-2 pl-11">
+        <div className="mt-3 space-y-3 pl-11">
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Notes (optional)</Label>
             <Textarea
@@ -425,22 +453,82 @@ function StepRow({
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Photo URL (optional)</Label>
-            <Input
-              value={photoUrl}
-              onChange={(e) => setPhotoUrl(e.target.value)}
-              placeholder="https://..."
+            <Label className="text-xs text-muted-foreground">Photo (optional)</Label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handlePickFile}
+              className="hidden"
             />
+            {!photoPath && !isUploading && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full"
+              >
+                <Camera className="w-3.5 h-3.5 mr-2" />
+                Take or upload a photo
+              </Button>
+            )}
+            {isUploading && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Uploading... {progress}%
+              </div>
+            )}
+            {photoPath && previewUrl && (
+              <div className="relative rounded-lg overflow-hidden border border-white/10">
+                <img
+                  src={previewUrl}
+                  alt="Step photo preview"
+                  className="w-full max-h-64 object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPhotoPath("")}
+                  className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1.5"
+                  aria-label="Remove photo"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+            {uploadError && (
+              <div className="text-xs text-red-300">
+                Upload failed: {uploadError.message}
+              </div>
+            )}
           </div>
           <Button
             size="sm"
-            onClick={() => onComplete(notes, photoUrl)}
-            disabled={pending}
+            onClick={() => onComplete(notes, photoPath)}
+            disabled={pending || isUploading}
             className="w-full"
           >
             <Circle className="w-3.5 h-3.5 mr-2" />
             {pending ? "Saving..." : "Mark step complete"}
           </Button>
+        </div>
+      )}
+
+      {done && (completion?.notes || completedPhotoUrl) && (
+        <div className="mt-3 space-y-2 pl-11">
+          {completedPhotoUrl && (
+            <div className="rounded-lg overflow-hidden border border-emerald-400/20">
+              <img
+                src={completedPhotoUrl}
+                alt="Your photo for this step"
+                className="w-full max-h-64 object-cover"
+              />
+            </div>
+          )}
+          {completion?.notes && (
+            <p className="text-xs text-foreground/70 italic">"{completion.notes}"</p>
+          )}
         </div>
       )}
     </li>
