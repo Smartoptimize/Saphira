@@ -1,0 +1,243 @@
+[plugin:vite:esbuild] Transform failed with 28 errors:
+/home/runner/workspace/lib/api-client-react/src/generated/api.ts:6597:13: ERROR: Multiple exports with the same name "getRequestUploadUrlUrl"
+/home/runner/workspace/lib/api-client-react/src/generated/api.ts:6597:13: ERROR: The symbol "getRequestUploadUrlUrl" has already been declared
+/home/runner/workspace/lib/api-client-react/src/generated/api.ts:6601:13: ERROR: Multiple exports with the same name "requestUploadUrl"
+/home/runner/workspace/lib/api-client-react/src/generated/api.ts:6601:13: ERROR: The symbol "requestUploadUrl" has already been declared
+/home/runner/workspace/lib/api-client-react/src/generated/api.ts:6613:13: ERROR: Multiple exports with the same name "getRequestUploadUrlMutationOptions"
+...
+/home/runner/workspace/lib/api-client-react/src/generated/api.ts:6597:13
+Multiple exports with the same name "getRequestUploadUrlUrl"
+6595 |   * @summary Request a presigned URL for file upload
+6596 |   */
+6597 |  export const getRequestUploadUrlUrl = () => {
+     |               ^
+6598 |    return `/api/storage/uploads/request-url`;
+6599 |  };
+
+The symbol "getRequestUploadUrlUrl" has already been declared
+6595 |   * @summary Request a presigned URL for file upload
+6596 |   */
+6597 |  export const getRequestUploadUrlUrl = () => {
+     |               ^
+6598 |    return `/api/storage/uploads/request-url`;
+6599 |  };
+
+Multiple exports with the same name "requestUploadUrl"
+6599 |  };
+6600 |  
+6601 |  export const requestUploadUrl = async (
+     |               ^
+6602 |    uploadUrlRequest: UploadUrlRequest,
+6603 |    options?: RequestInit,
+
+The symbol "requestUploadUrl" has already been declared
+6599 |  };
+6600 |  
+6601 |  export const requestUploadUrl = async (
+     |               ^
+6602 |    uploadUrlRequest: UploadUrlRequest,
+6603 |    options?: RequestInit,
+
+Multiple exports with the same name "getRequestUploadUrlMutationOptions"
+6611 |  };
+6612 |  
+6613 |  export const getRequestUploadUrlMutationOptions = <
+     |               ^
+6614 |    TError = ErrorType<ErrorEnvelope>,
+6615 |    TContext = unknown,
+
+The symbol "getRequestUploadUrlMutationOptions" has already been declared
+6611 |  };
+6612 |  
+6613 |  export const getRequestUploadUrlMutationOptions = <
+     |               ^
+6614 |    TError = ErrorType<ErrorEnvelope>,
+6615 |    TContext = unknown,
+
+Multiple exports with the same name "useRequestUploadUrl"
+6658 |   * @summary Request a presigned URL for file upload
+6659 |   */
+6660 |  export const useRequestUploadUrl = <
+     |               ^
+6661 |    TError = ErrorType<ErrorEnvelope>,
+6662 |    TContext = unknown,
+
+The symbol "useRequestUploadUrl" has already been declared
+6658 |   * @summary Request a presigned URL for file upload
+6659 |   */
+6660 |  export const useRequestUploadUrl = <
+     |               ^
+6661 |    TError = ErrorType<ErrorEnvelope>,
+6662 |    TContext = unknown,
+
+Multiple exports with the same name "getGetPublicObjectUrl"
+6681 |   * @summary Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+6682 |   */
+6683 |  export const getGetPublicObjectUrl = (filePath: string) => {
+     |               ^
+6684 |    return `/api/storage/public-objects/${filePath}`;
+6685 |  };
+
+The symbol "getGetPublicObjectUrl" has already been declared
+6681 |   * @summary Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+6682 |   */
+6683 |  export const getGetPublicObjectUrl = (filePath: string) => {
+     |               ^
+6684 |    return `/api/storage/public-objects/${filePath}`;
+6685 |  };
+
+Multiple exports with the same name "getPublicObject"
+6685 |  };
+6686 |  
+6687 |  export const getPublicObject = async (
+     |               ^
+6688 |    filePath: string,
+6689 |    options?: RequestInit,
+
+The symbol "getPublicObject" has already been declared
+6685 |  };
+6686 |  
+6687 |  export const getPublicObject = async (
+     |               ^
+6688 |    filePath: string,
+6689 |    options?: RequestInit,
+
+Multiple exports with the same name "getGetPublicObjectQueryKey"
+6695 |  };
+6696 |  
+6697 |  export const getGetPublicObjectQueryKey = (filePath: string) => {
+     |               ^
+6698 |    return [`/api/storage/public-objects/${filePath}`] as const;
+6699 |  };
+
+The symbol "getGetPublicObjectQueryKey" has already been declared
+6695 |  };
+6696 |  
+6697 |  export const getGetPublicObjectQueryKey = (filePath: string) => {
+     |               ^
+6698 |    return [`/api/storage/public-objects/${filePath}`] as const;
+6699 |  };
+
+Multiple exports with the same name "getGetPublicObjectQueryOptions"
+6699 |  };
+6700 |  
+6701 |  export const getGetPublicObjectQueryOptions = <
+     |               ^
+6702 |    TData = Awaited<ReturnType<typeof getPublicObject>>,
+6703 |    TError = ErrorType<ErrorEnvelope>,
+
+The symbol "getGetPublicObjectQueryOptions" has already been declared
+6699 |  };
+6700 |  
+6701 |  export const getGetPublicObjectQueryOptions = <
+     |               ^
+6702 |    TData = Awaited<ReturnType<typeof getPublicObject>>,
+6703 |    TError = ErrorType<ErrorEnvelope>,
+
+Multiple exports with the same name "useGetPublicObject"
+6743 |   */
+6744 |  
+6745 |  export function useGetPublicObject<
+     |                  ^
+6746 |    TData = Awaited<ReturnType<typeof getPublicObject>>,
+6747 |    TError = ErrorType<ErrorEnvelope>,
+
+The symbol "useGetPublicObject" has already been declared
+6743 |   */
+6744 |  
+6745 |  export function useGetPublicObject<
+     |                  ^
+6746 |    TData = Awaited<ReturnType<typeof getPublicObject>>,
+6747 |    TError = ErrorType<ErrorEnvelope>,
+
+Multiple exports with the same name "getGetStorageObjectUrl"
+6769 |   * @summary Serve an object entity from PRIVATE_OBJECT_DIR
+6770 |   */
+6771 |  export const getGetStorageObjectUrl = (objectPath: string) => {
+     |               ^
+6772 |    return `/api/storage/objects/${objectPath}`;
+6773 |  };
+
+The symbol "getGetStorageObjectUrl" has already been declared
+6769 |   * @summary Serve an object entity from PRIVATE_OBJECT_DIR
+6770 |   */
+6771 |  export const getGetStorageObjectUrl = (objectPath: string) => {
+     |               ^
+6772 |    return `/api/storage/objects/${objectPath}`;
+6773 |  };
+
+Multiple exports with the same name "getStorageObject"
+6773 |  };
+6774 |  
+6775 |  export const getStorageObject = async (
+     |               ^
+6776 |    objectPath: string,
+6777 |    options?: RequestInit,
+
+The symbol "getStorageObject" has already been declared
+6773 |  };
+6774 |  
+6775 |  export const getStorageObject = async (
+     |               ^
+6776 |    objectPath: string,
+6777 |    options?: RequestInit,
+
+Multiple exports with the same name "getGetStorageObjectQueryKey"
+6783 |  };
+6784 |  
+6785 |  export const getGetStorageObjectQueryKey = (objectPath: string) => {
+     |               ^
+6786 |    return [`/api/storage/objects/${objectPath}`] as const;
+6787 |  };
+
+The symbol "getGetStorageObjectQueryKey" has already been declared
+6783 |  };
+6784 |  
+6785 |  export const getGetStorageObjectQueryKey = (objectPath: string) => {
+     |               ^
+6786 |    return [`/api/storage/objects/${objectPath}`] as const;
+6787 |  };
+
+Multiple exports with the same name "getGetStorageObjectQueryOptions"
+6787 |  };
+6788 |  
+6789 |  export const getGetStorageObjectQueryOptions = <
+     |               ^
+6790 |    TData = Awaited<ReturnType<typeof getStorageObject>>,
+6791 |    TError = ErrorType<ErrorEnvelope>,
+
+The symbol "getGetStorageObjectQueryOptions" has already been declared
+6787 |  };
+6788 |  
+6789 |  export const getGetStorageObjectQueryOptions = <
+     |               ^
+6790 |    TData = Awaited<ReturnType<typeof getStorageObject>>,
+6791 |    TError = ErrorType<ErrorEnvelope>,
+
+Multiple exports with the same name "useGetStorageObject"
+6832 |   */
+6833 |  
+6834 |  export function useGetStorageObject<
+     |                  ^
+6835 |    TData = Awaited<ReturnType<typeof getStorageObject>>,
+6836 |    TError = ErrorType<ErrorEnvelope>,
+
+The symbol "useGetStorageObject" has already been declared
+6832 |   */
+6833 |  
+6834 |  export function useGetStorageObject<
+     |                  ^
+6835 |    TData = Awaited<ReturnType<typeof getStorageObject>>,
+6836 |    TError = ErrorType<ErrorEnvelope>,
+    at failureErrorWithLog (/home/runner/workspace/node_modules/.pnpm/esbuild@0.27.3/node_modules/esbuild/lib/main.js:1467:15)
+    at /home/runner/workspace/node_modules/.pnpm/esbuild@0.27.3/node_modules/esbuild/lib/main.js:736:50
+    at responseCallbacks.<computed> (/home/runner/workspace/node_modules/.pnpm/esbuild@0.27.3/node_modules/esbuild/lib/main.js:603:9)
+    at handleIncomingPacket (/home/runner/workspace/node_modules/.pnpm/esbuild@0.27.3/node_modules/esbuild/lib/main.js:658:12)
+    at Socket.readFromStdout (/home/runner/workspace/node_modules/.pnpm/esbuild@0.27.3/node_modules/esbuild/lib/main.js:581:7)
+    at Socket.emit (node:events:508:28)
+    at addChunk (node:internal/streams/readable:559:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+    at Readable.push (node:internal/streams/readable:390:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+Click outside, press Esc key, or fix the code to dismiss.
+You can also disable this overlay by setting server.hmr.overlay to false in vite.config.ts.
