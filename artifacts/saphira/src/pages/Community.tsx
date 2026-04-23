@@ -34,6 +34,8 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useUpload } from "@workspace/object-storage-web";
+import { useRef } from "react";
 
 const CATEGORIES: Array<{ key: CreateCommunityPostBodyCategory; label: string; icon: any; color: string }> = [
   { key: "wins", label: "Wins", icon: Trophy, color: "text-amber-300" },
@@ -131,6 +133,39 @@ function ComposerButton() {
   const create = useCreateCommunityPost();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { uploadFile, isUploading, progress } = useUpload({
+    onSuccess: (response) => {
+      setImageUrl(response.objectPath);
+      toast({ title: "Image uploaded" });
+    },
+    onError: (err) => {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Only images are allowed", variant: "destructive" });
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast({ title: "Image too large", description: "Max 10MB", variant: "destructive" });
+      e.target.value = "";
+      return;
+    }
+    uploadFile(file);
+    e.target.value = "";
+  }
+
+  function resolveImageSrc(url: string): string {
+    if (!url) return "";
+    if (url.startsWith("/objects/")) return `/api/storage${url}`;
+    return url;
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -215,15 +250,53 @@ function ComposerButton() {
             />
           </div>
           <div className="space-y-2">
-            <Label className="flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Image URL (optional)</Label>
+            <Label className="flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Image (optional)</Label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileSelected}
+                className="hidden"
+                data-testid="composer-image-file"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                data-testid="composer-image-upload-btn"
+              >
+                <ImageIcon className="w-4 h-4 mr-2" />
+                {isUploading ? `Uploading… ${progress}%` : "Upload from device"}
+              </Button>
+              {imageUrl && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setImageUrl("")}
+                  data-testid="composer-image-clear"
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
             <input
-              type="url"
+              type="text"
               value={imageUrl}
               onChange={e => setImageUrl(e.target.value)}
-              placeholder="https://…"
+              placeholder="…or paste an image URL"
               className="flex h-12 w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-sm focus-visible:outline-none focus-visible:border-primary/50"
               data-testid="composer-image-url"
             />
+            {imageUrl && (
+              <img
+                src={resolveImageSrc(imageUrl)}
+                alt="Preview"
+                className="mt-2 rounded-xl max-h-48 object-cover border border-white/10"
+                data-testid="composer-image-preview"
+              />
+            )}
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
@@ -373,7 +446,11 @@ export function PostCard({ post, showFullContent = false, onDeleted }: { post: C
             {post.content}
           </p>
           {post.imageUrl && (
-            <img src={post.imageUrl} alt="Post image" className="mt-4 rounded-xl max-h-96 object-cover w-full border border-white/10" />
+            <img
+              src={post.imageUrl.startsWith("/objects/") ? `/api/storage${post.imageUrl}` : post.imageUrl}
+              alt="Post image"
+              className="mt-4 rounded-xl max-h-96 object-cover w-full border border-white/10"
+            />
           )}
         </Link>
 

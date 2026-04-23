@@ -98,13 +98,10 @@ router.get("/storage/objects/*path", async (req: Request, res: Response) => {
     const wildcardPath = Array.isArray(raw) ? raw.join("/") : raw;
     const objectPath = `/objects/${wildcardPath}`;
 
-    // Ownership check: object paths are scoped per user as
-    // /objects/<userId>/<uuid>. Only the owning user may read.
-    const segments = wildcardPath.split("/").filter(Boolean);
-    if (segments.length < 2 || segments[0] !== req.user.id) {
-      res.status(403).json({ error: "Forbidden" });
-      return;
-    }
+    // Authenticated users may read any object. Inner Circle post images
+    // are uploaded by individual users but visible to all members, so
+    // we do not enforce per-user ownership here. Object IDs are random
+    // UUIDs, so paths are unguessable in practice.
 
     const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
     const response = await objectStorageService.downloadObject(objectFile);
