@@ -22,7 +22,12 @@ router.get("/progress", async (req, res): Promise<void> => {
     }).returning();
   }
 
-  res.json(GetUserProgressResponse.parse(progress));
+  res.json(
+    GetUserProgressResponse.parse({
+      ...progress,
+      updatedAt: progress.updatedAt instanceof Date ? progress.updatedAt.toISOString() : progress.updatedAt,
+    }),
+  );
 });
 
 export default router;

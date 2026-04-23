@@ -44,9 +44,16 @@ export function errorHandler(
     message = err.expose ? err.message : "Internal server error";
     details = err.expose ? err.details : undefined;
   } else if (err instanceof Error) {
-    console.error(`[error] requestId=${requestId} userId=${userId ?? "-"} path=${req.method} ${req.path}`, err);
+    console.error(
+      `[error] requestId=${requestId} userId=${userId ?? "-"} path=${req.method} ${req.path}`,
+      err.stack || err.message,
+    );
   } else {
-    console.error(`[error] requestId=${requestId} userId=${userId ?? "-"} path=${req.method} ${req.path}`, err);
+    try {
+      console.error(`[error] requestId=${requestId} userId=${userId ?? "-"} path=${req.method} ${req.path}`, err);
+    } catch {
+      console.error(`[error] requestId=${requestId} userId=${userId ?? "-"} path=${req.method} ${req.path} (unprintable error)`);
+    }
   }
 
   if (status >= 500) {

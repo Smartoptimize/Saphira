@@ -77,7 +77,13 @@ router.post("/user-challenges/:challengeId/complete", async (req, res): Promise<
   );
 
   if (existing) {
-    res.json(CompleteChallengeResponse.parse({ ...existing, challenge }));
+    res.json(
+      CompleteChallengeResponse.parse({
+        ...existing,
+        completedAt: existing.completedAt instanceof Date ? existing.completedAt.toISOString() : existing.completedAt,
+        challenge,
+      }),
+    );
     return;
   }
 
@@ -104,7 +110,13 @@ router.post("/user-challenges/:challengeId/complete", async (req, res): Promise<
     }).where(eq(userProgressTable.userId, req.user.id));
   }
 
-  res.json(CompleteChallengeResponse.parse({ ...userChallenge, challenge }));
+  res.json(
+    CompleteChallengeResponse.parse({
+      ...userChallenge,
+      completedAt: userChallenge.completedAt instanceof Date ? userChallenge.completedAt.toISOString() : userChallenge.completedAt,
+      challenge,
+    }),
+  );
 });
 
 export default router;

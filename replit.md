@@ -109,6 +109,25 @@ artifacts-monorepo/
 - `pnpm --filter @workspace/db run push` — push schema to DB
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API client/Zod from OpenAPI
 - `pnpm run typecheck` — typecheck all packages
+- `pnpm test` — run every package's `test` script: api-server vitest, saphira vitest **and** Playwright E2E
+- `pnpm --filter @workspace/saphira run test:unit` — saphira vitest only (skip Playwright)
+- `pnpm --filter @workspace/saphira run test:e2e` — saphira Playwright only (boots Vite dev server)
+
+## Testing
+
+Phase 1b baseline test suite:
+
+- **Backend** (`artifacts/api-server/tests/`, vitest + supertest):
+  - `setup.ts` mocks the OpenAI integration (chat completions stream, moderation, audio) and seeds the DB once.
+  - `helpers.ts` exposes `authedUser()` (creates a unique `test-…` user + a session row keyed by `sid` cookie) and `cleanupAll()` (cascades deletes by user id) — every test isolates its own data so suites can run in any order.
+  - Coverage: auth/me 401 + 200, archetype assessment (most-frequent answer wins), challenge completion math (points/streak/level/score + idempotent re-completion), conversation create + SSE message append + cross-user 403, admin guard 401/403/200, account `DELETE` confirmation cascade, events listing (active/inactive/past filters, city filter, single by id, 404).
+  - Vitest runs in a single fork so DB writes don't race.
+- **Frontend** (`artifacts/saphira/src/__tests__/`, vitest + jsdom + Testing Library + MSW):
+  - Assessment walks through five questions and calls the mutation with 1-indexed answers; renders the result screen on success.
+  - Onboarding step-1/step-2 validation (Continue is gated on name+city, then on age verification).
+  - Dashboard mounts against an MSW server (`handlers.ts` + `setupServer`) that intercepts `/api/auth/user`, `/api/users/me`, `/api/progress`, `/api/challenges`, and `/api/archetypes/:id` — verifies the rendered name/score/level/archetype as well as the empty-challenges fallback.
+  - `use-chat-stream` parses SSE `data:` chunks, ignores malformed JSON, surfaces fetch errors, and is a no-op for null conversation ids.
+- **E2E** (`artifacts/saphira/e2e/`, Playwright + Chromium): `smoke.spec.ts` mocks every `/api/**` endpoint with `page.route()` (auth, users, progress, challenges, archetypes, notifications, openai conversations + SSE messages stream) and walks the full happy path — sign-in (mocked `/api/auth/user`) → 5-step Onboarding (name+city, age check, goal+struggle, energy slider, voice) → 5-question Assessment → Dashboard (welcome, progress, mission card) → Coach (switch to Text Mode, start session, send a message, assert the SSE mock received the user's content) → Challenges → mark a challenge complete → assert `POST /api/user-challenges/:id/complete` was invoked. Saphira's `pnpm test` runs vitest then Playwright; Chromium system deps (`glib`, `nss`, `gtk3`, `libgbm`, `libxcb`, etc.) are installed via Nix.
 
 ## Important Notes
 
