@@ -187,6 +187,51 @@ export interface FeatureInterestBody {
   featureName: string;
 }
 
+export interface FeatureInterestCount {
+  featureName: string;
+  count: number;
+}
+
+export interface SubmitFeedbackBody {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  message: string;
+  /**
+   * @minimum 1
+   * @maximum 5
+   * @nullable
+   */
+  rating?: number | null;
+  /** @nullable */
+  wouldPay?: boolean | null;
+  /**
+   * @maxLength 256
+   * @nullable
+   */
+  page?: string | null;
+}
+
+export interface FeedbackAck {
+  id: number;
+  createdAt: string;
+}
+
+export interface FeedbackEntry {
+  id: number;
+  /** @nullable */
+  userId: string | null;
+  /** @nullable */
+  rating: number | null;
+  message: string;
+  /** @nullable */
+  wouldPay: boolean | null;
+  /** @nullable */
+  page: string | null;
+  createdAt: string;
+}
+
 export interface SuccessMessage {
   message: string;
 }
@@ -571,6 +616,8 @@ export interface PublicProfile {
   level: number;
   totalPoints: number;
   recentPosts: CommunityPost[];
+  isBanned: boolean;
+  hasWarning: boolean;
 }
 
 export interface UserNotification {

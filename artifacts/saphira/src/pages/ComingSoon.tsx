@@ -1,7 +1,12 @@
 import React, { useState } from "react";
 import { Card, Button, AnimatedSection } from "@/components/ui";
-import { useRegisterFeatureInterest } from "@workspace/api-client-react";
-import { Sparkles, Lock, CheckCircle2 } from "lucide-react";
+import {
+  useRegisterFeatureInterest,
+  useGetFeatureInterestSummary,
+  getGetFeatureInterestSummaryQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Sparkles, Lock, CheckCircle2, ThumbsUp } from "lucide-react";
 import { useLocation } from "wouter";
 
 const PAGE_DATA: Record<string, { title: string, desc: string }> = {
@@ -15,13 +20,19 @@ const PAGE_DATA: Record<string, { title: string, desc: string }> = {
 export default function ComingSoon() {
   const [location] = useLocation();
   const data = PAGE_DATA[location] || { title: "Secret Feature", desc: "Something magical is brewing." };
-  
+
   const [registered, setRegistered] = useState(false);
   const mutation = useRegisterFeatureInterest();
+  const queryClient = useQueryClient();
+  const { data: summary } = useGetFeatureInterestSummary();
+  const voteCount = summary?.find(s => s.featureName === data.title)?.count ?? 0;
 
   const handleNotify = () => {
     mutation.mutate({ data: { featureName: data.title } }, {
-      onSuccess: () => setRegistered(true)
+      onSuccess: () => {
+        setRegistered(true);
+        queryClient.invalidateQueries({ queryKey: getGetFeatureInterestSummaryQueryKey() });
+      }
     });
   };
 
@@ -43,16 +54,21 @@ export default function ComingSoon() {
         </p>
 
         <Card glass className="p-8 border-primary/20 bg-gradient-to-b from-white/5 to-transparent">
-          <h3 className="font-bold text-lg mb-2">Want early access?</h3>
-          <p className="text-sm text-muted-foreground mb-6">Let us know you're interested and we'll bump this up on our roadmap.</p>
-          
+          <h3 className="font-bold text-lg mb-2">Vote on what we build next</h3>
+          <p className="text-sm text-muted-foreground mb-4">We're actively shipping based on what users want. Cast a vote to bump this feature up.</p>
+
+          <div className="flex items-center justify-center gap-2 mb-6 text-sm text-muted-foreground" data-testid="feature-vote-count">
+            <ThumbsUp className="w-4 h-4 text-primary" />
+            <span><span className="font-semibold text-foreground">{voteCount}</span> {voteCount === 1 ? "person wants" : "people want"} this</span>
+          </div>
+
           {registered ? (
             <div className="flex items-center justify-center py-3 text-primary font-medium bg-primary/10 rounded-xl border border-primary/20">
-              <CheckCircle2 className="w-5 h-5 mr-2" /> You're on the list!
+              <CheckCircle2 className="w-5 h-5 mr-2" /> Vote counted!
             </div>
           ) : (
-            <Button onClick={handleNotify} disabled={mutation.isPending} size="lg" className="w-full rounded-full">
-              {mutation.isPending ? "Registering..." : "Notify Me"} <Sparkles className="w-4 h-4 ml-2"/>
+            <Button onClick={handleNotify} disabled={mutation.isPending} size="lg" className="w-full rounded-full" data-testid="vote-feature-button">
+              {mutation.isPending ? "Counting…" : "Vote for this feature"} <Sparkles className="w-4 h-4 ml-2"/>
             </Button>
           )}
         </Card>

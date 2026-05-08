@@ -2,7 +2,7 @@ import React from "react";
 import { useParams, Link } from "wouter";
 import { useGetPublicProfile, useCreateUserBlock, useGetCurrentUser } from "@workspace/api-client-react";
 import { Card, Button, Badge, AnimatedSection } from "@/components/ui";
-import { ArrowLeft, MapPin, Trophy, Crown, Ban } from "lucide-react";
+import { ArrowLeft, MapPin, Trophy, Crown, Ban, AlertTriangle } from "lucide-react";
 import { PostCard } from "./Community";
 import { useToast } from "@/hooks/use-toast";
 
@@ -32,6 +32,19 @@ export default function PublicProfile() {
       <Link href="/community" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="w-4 h-4" /> Back to Inner Circle
       </Link>
+
+      {profile.isBanned && (
+        <div data-testid="profile-banned-banner" className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 flex items-center gap-3 text-destructive">
+          <Ban className="w-5 h-5 flex-shrink-0" />
+          <div className="text-sm">This account has been suspended by the Saphira team. Their content is hidden.</div>
+        </div>
+      )}
+      {!profile.isBanned && profile.hasWarning && isMe && (
+        <div data-testid="profile-warning-banner" className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 flex items-center gap-3 text-amber-200">
+          <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+          <div className="text-sm">A moderator has issued you a warning. Please review the community guidelines to avoid suspension.</div>
+        </div>
+      )}
 
       <AnimatedSection>
         <Card glass className="p-8">

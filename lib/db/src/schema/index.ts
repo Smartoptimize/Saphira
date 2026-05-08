@@ -13,3 +13,4 @@ export * from "./coachReports";
 export * from "./events";
 export * from "./community";
 export * from "./hunts";
+export * from "./feedback";

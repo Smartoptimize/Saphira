@@ -13,6 +13,7 @@ import {
   useAdminListHunts, useAdminCreateHunt, useAdminUpdateHunt, useAdminDeleteHunt,
   useAdminListBadges, useAdminCreateBadge,
   getAdminListHuntsQueryKey, getAdminListBadgesQueryKey,
+  useListFeedback,
 } from "@workspace/api-client-react";
 import type { HuntStepInput } from "@workspace/api-client-react";
 import { Card, Button, AnimatedSection, Badge, Input, Textarea, Label } from "@/components/ui";
@@ -22,7 +23,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
-type Tab = "challenges" | "events" | "hunts" | "suggestions" | "users" | "moderation";
+type Tab = "challenges" | "events" | "hunts" | "suggestions" | "users" | "moderation" | "feedback";
 
 const LAUNCH_CITIES = [
   "New York", "Los Angeles", "San Francisco", "Chicago",
@@ -58,7 +59,7 @@ export default function Admin() {
       </div>
 
       <div className="flex gap-2 border-b border-white/10 pb-1 flex-wrap">
-        {(["challenges", "events", "hunts", "suggestions", "users", "moderation"] as Tab[]).map(tab => (
+        {(["challenges", "events", "hunts", "suggestions", "users", "moderation", "feedback"] as Tab[]).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -78,6 +79,7 @@ export default function Admin() {
       {activeTab === "suggestions" && <SuggestionsTab />}
       {activeTab === "users" && <UsersTab />}
       {activeTab === "moderation" && <ModerationTab />}
+      {activeTab === "feedback" && <FeedbackTab />}
     </div>
   );
 }
@@ -985,6 +987,36 @@ function BadgesCard() {
           <div className="text-center text-muted-foreground py-8 col-span-full">No badges yet.</div>
         )}
       </div>
+    </Card>
+  );
+}
+
+function FeedbackTab() {
+  const { data: items, isLoading } = useListFeedback();
+  if (isLoading) return <div className="text-muted-foreground">Loading…</div>;
+  if (!items || items.length === 0) return <Card glass className="p-8 text-center text-muted-foreground">No feedback yet.</Card>;
+  return (
+    <Card glass className="p-6 space-y-3" data-testid="admin-feedback-tab">
+      <div className="text-sm text-muted-foreground mb-2">{items.length} entries (most recent first)</div>
+      <ul className="space-y-3">
+        {items.map((f) => (
+          <li key={f.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="flex items-start justify-between gap-3 mb-2">
+              <div className="flex items-center gap-2 text-sm">
+                {f.rating !== null && f.rating !== undefined ? (
+                  <Badge variant="gold">{"★".repeat(f.rating)}{"☆".repeat(5 - f.rating)}</Badge>
+                ) : <Badge variant="outline">No rating</Badge>}
+                {f.wouldPay === true && <Badge>Would pay</Badge>}
+                {f.wouldPay === false && <Badge variant="outline">Wouldn't pay yet</Badge>}
+                {f.page && <span className="text-xs text-muted-foreground font-mono">{f.page}</span>}
+              </div>
+              <div className="text-xs text-muted-foreground whitespace-nowrap">{new Date(f.createdAt).toLocaleString()}</div>
+            </div>
+            <div className="text-sm whitespace-pre-wrap">{f.message}</div>
+            {f.userId && <div className="text-[10px] text-muted-foreground mt-2 font-mono">user: {f.userId}</div>}
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

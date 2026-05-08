@@ -9,12 +9,14 @@ import {
 } from "lucide-react";
 import { UserProfile, useListNotifications } from "@workspace/api-client-react";
 import { useAuth } from "@workspace/replit-auth-web";
+import { FeedbackFab } from "@/components/FeedbackFab";
 
 const NAV_ITEMS = [
   { name: "Dashboard", href: "/dashboard", icon: Compass },
   { name: "Saphira Coach", href: "/coach", icon: Sparkles },
   { name: "Challenges", href: "/challenges", icon: Target },
   { name: "Events", href: "/events", icon: CalendarHeart },
+  { name: "City Hunts", href: "/hunts", icon: MapPin },
   { name: "Leaderboards", href: "/leaderboards", icon: Trophy },
   { name: "Inner Circle", href: "/community", icon: Users },
   { name: "Notifications", href: "/notifications", icon: Bell },
@@ -24,7 +26,6 @@ const NAV_ITEMS = [
 ];
 
 const COMING_SOON_ITEMS = [
-  { name: "City Hunts", href: "/hunts", icon: MapPin },
   { name: "Rewards Store", href: "/store", icon: Store },
   { name: "Match Insight", href: "/match-insight", icon: HeartHandshake },
 ];
@@ -164,6 +165,7 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
           <Link href="/settings" className="hover:text-foreground">Settings</Link>
         </footer>
       </main>
+      <FeedbackFab />
     </div>
   );
 }

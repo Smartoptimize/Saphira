@@ -16,6 +16,7 @@ import reportsRouter from "./reports";
 import leaderboardRouter from "./leaderboard";
 import communityRouter from "./community";
 import storageRouter from "./storage";
+import feedbackRouter from "./feedback";
 
 const router: IRouter = Router();
 
@@ -36,5 +37,6 @@ router.use(reportsRouter);
 router.use(leaderboardRouter);
 router.use(communityRouter);
 router.use(storageRouter);
+router.use(feedbackRouter);
 
 export default router;

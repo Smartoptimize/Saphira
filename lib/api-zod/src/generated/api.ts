@@ -487,6 +487,47 @@ export const RegisterFeatureInterestBody = zod.object({
 });
 
 /**
+ * @summary Get vote counts per upcoming feature
+ */
+export const GetFeatureInterestSummaryResponseItem = zod.object({
+  featureName: zod.string(),
+  count: zod.number(),
+});
+export const GetFeatureInterestSummaryResponse = zod.array(
+  GetFeatureInterestSummaryResponseItem,
+);
+
+/**
+ * @summary Submit user feedback (rating + message)
+ */
+export const submitFeedbackBodyMessageMax = 2000;
+
+export const submitFeedbackBodyRatingMax = 5;
+
+export const submitFeedbackBodyPageMax = 256;
+
+export const SubmitFeedbackBody = zod.object({
+  message: zod.string().min(1).max(submitFeedbackBodyMessageMax),
+  rating: zod.number().min(1).max(submitFeedbackBodyRatingMax).nullish(),
+  wouldPay: zod.boolean().nullish(),
+  page: zod.string().max(submitFeedbackBodyPageMax).nullish(),
+});
+
+/**
+ * @summary List all feedback (admin only)
+ */
+export const ListFeedbackResponseItem = zod.object({
+  id: zod.number(),
+  userId: zod.string().nullable(),
+  rating: zod.number().nullable(),
+  message: zod.string(),
+  wouldPay: zod.boolean().nullable(),
+  page: zod.string().nullable(),
+  createdAt: zod.string().datetime({}),
+});
+export const ListFeedbackResponse = zod.array(ListFeedbackResponseItem);
+
+/**
  * @summary List all conversations
  */
 export const ListOpenaiConversationsResponseItem = zod.object({
@@ -1067,6 +1108,8 @@ export const GetPublicProfileResponse = zod.object({
       commentCount: zod.number(),
     }),
   ),
+  isBanned: zod.boolean(),
+  hasWarning: zod.boolean(),
 });
 
 export const ListNotificationsResponseItem = zod.object({

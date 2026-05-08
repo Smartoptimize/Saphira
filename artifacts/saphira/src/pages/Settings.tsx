@@ -7,11 +7,14 @@ import { useToast } from "@/hooks/use-toast";
 import {
   useGetCurrentUser,
   useUpdateCurrentUser,
+  useListUserBlocks,
+  useDeleteUserBlock,
   getGetCurrentUserQueryKey,
   getGetLeaderboardQueryKey,
+  getListUserBlocksQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Download, Trash2, Loader2, Trophy } from "lucide-react";
+import { Download, Trash2, Loader2, Trophy, Ban, Undo2 } from "lucide-react";
 
 export default function Settings() {
   const { toast } = useToast();
@@ -89,6 +92,19 @@ export default function Settings() {
 
   const visibleOnLeaderboard = !user?.leaderboardOptOut;
 
+  const { data: blockedIds } = useListUserBlocks();
+  const unblockMutation = useDeleteUserBlock();
+
+  const handleUnblock = (userId: string) => {
+    unblockMutation.mutate({ userId }, {
+      onSuccess: () => {
+        toast({ title: "Unblocked" });
+        queryClient.invalidateQueries({ queryKey: getListUserBlocksQueryKey() });
+      },
+      onError: (err) => toast({ title: "Couldn't unblock", description: err instanceof Error ? err.message : "Try again later.", variant: "destructive" }),
+    });
+  };
+
   return (
     <div className="max-w-3xl mx-auto px-6 py-10 space-y-8">
       <div>
@@ -114,6 +130,35 @@ export default function Settings() {
             onCheckedChange={handleToggleLeaderboard}
             data-testid="switch-leaderboard-visibility"
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Ban className="w-5 h-5" /> Blocked users</CardTitle>
+          <CardDescription>People you've blocked won't see your posts and you won't see theirs. Unblock anyone here.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!blockedIds || blockedIds.length === 0 ? (
+            <div className="text-sm text-muted-foreground" data-testid="no-blocks-message">You haven't blocked anyone.</div>
+          ) : (
+            <ul className="space-y-2" data-testid="blocked-users-list">
+              {blockedIds.map((id) => (
+                <li key={id} className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-white/5 border border-white/10">
+                  <span className="text-sm text-muted-foreground font-mono truncate">{id}</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleUnblock(id)}
+                    disabled={unblockMutation.isPending}
+                    data-testid={`unblock-${id}`}
+                  >
+                    <Undo2 className="w-4 h-4 mr-1" /> Unblock
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
 

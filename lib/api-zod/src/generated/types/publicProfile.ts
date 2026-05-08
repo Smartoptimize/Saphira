@@ -20,4 +20,6 @@ export interface PublicProfile {
   level: number;
   totalPoints: number;
   recentPosts: CommunityPost[];
+  isBanned: boolean;
+  hasWarning: boolean;
 }

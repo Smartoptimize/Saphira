@@ -393,7 +393,15 @@ function StepRow({
 
   const handlePickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) void uploadFile(file);
+    if (file) {
+      if (!file.type.startsWith("image/")) {
+        alert("Only images are allowed.");
+      } else if (file.size > 10 * 1024 * 1024) {
+        alert("Image too large. Max 10MB.");
+      } else {
+        void uploadFile(file);
+      }
+    }
     // Allow re-selecting the same file later
     e.target.value = "";
   };

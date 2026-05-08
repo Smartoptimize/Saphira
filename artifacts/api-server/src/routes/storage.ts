@@ -27,6 +27,16 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
     return;
   }
 
+  const MAX_BYTES = 10 * 1024 * 1024; // 10MB
+  if (typeof parsed.data.size === "number" && parsed.data.size > MAX_BYTES) {
+    res.status(413).json({ error: "File too large. Max size is 10MB." });
+    return;
+  }
+  if (parsed.data.contentType && !parsed.data.contentType.startsWith("image/")) {
+    res.status(415).json({ error: "Only image uploads are supported." });
+    return;
+  }
+
   try {
     const { name, size, contentType } = parsed.data;
     const userId = req.user.id;

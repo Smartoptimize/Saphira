@@ -451,7 +451,8 @@ router.get("/community/users/:userId", async (req, res): Promise<void> => {
   const [progress] = await db.select().from(userProgressTable).where(eq(userProgressTable.userId, userId));
 
   let recent: any[] = [];
-  if (!blockedByMe.has(userId)) {
+  // Suppress posts for banned users (and for users I've blocked)
+  if (!blockedByMe.has(userId) && !user.bannedAt) {
     const visConditions = [eq(postsTable.userId, userId), eq(postsTable.hidden, false)];
     if (userId !== req.user!.id) visConditions.push(eq(postsTable.visibility, "inner_circle"));
     const rows = await db.select().from(postsTable).where(and(...visConditions)).orderBy(desc(postsTable.createdAt)).limit(5);
@@ -467,6 +468,8 @@ router.get("/community/users/:userId", async (req, res): Promise<void> => {
     level: progress?.level ?? 1,
     totalPoints: progress?.totalPoints ?? 0,
     recentPosts: recent,
+    isBanned: !!user.bannedAt,
+    hasWarning: !!user.warning,
   });
 });
 

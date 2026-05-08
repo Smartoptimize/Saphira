@@ -1,8 +1,8 @@
 import React from "react";
 import { Link } from "wouter";
-import { useGetCurrentUser, useGetUserProgress, useListChallenges, useGetArchetype } from "@workspace/api-client-react";
+import { useGetCurrentUser, useGetUserProgress, useListChallenges, useGetArchetype, useGetLeaderboard } from "@workspace/api-client-react";
 import { Card, Button, Badge, AnimatedSection } from "@/components/ui";
-import { Sparkles, Flame, Target, Trophy, ArrowRight, ShieldAlert, Mic } from "lucide-react";
+import { Sparkles, Flame, Target, Trophy, ArrowRight, ShieldAlert, Mic, Crown } from "lucide-react";
 
 export default function Dashboard() {
   const { data: user } = useGetCurrentUser();
@@ -11,6 +11,8 @@ export default function Dashboard() {
   const { data: archetype } = useGetArchetype(user?.archetypeId ?? 0, {
     query: { queryKey: ["/api/archetypes", user?.archetypeId], enabled: !!user?.archetypeId }
   });
+  const { data: leaderboard } = useGetLeaderboard({ scope: "global", limit: 5 });
+  const topEntries = leaderboard?.entries ?? [];
 
   const nextChallenge = challenges?.[0];
 
@@ -128,6 +130,30 @@ export default function Dashboard() {
                 <Button variant="glass" className="w-full">View Breakdown</Button>
               </Link>
             </div>
+          </Card>
+
+          <Card glass className="p-6" data-testid="dashboard-leaderboard">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-bold flex items-center gap-2"><Crown className="w-4 h-4 text-amber-300" /> Top Energies</h3>
+              <Link href="/leaderboards" className="text-xs text-primary hover:underline">View all</Link>
+            </div>
+            {topEntries.length === 0 ? (
+              <div className="text-sm text-muted-foreground">No rankings yet.</div>
+            ) : (
+              <ul className="space-y-2">
+                {topEntries.map((e, i) => (
+                  <li key={e.userId} className="flex items-center gap-3 text-sm">
+                    <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${i === 0 ? "bg-amber-300 text-background" : i === 1 ? "bg-zinc-300 text-background" : i === 2 ? "bg-orange-400 text-background" : "bg-white/10 text-muted-foreground"}`}>
+                      {i + 1}
+                    </span>
+                    <Link href={`/u/${e.userId}`} className="flex-1 truncate hover:underline">
+                      {e.name || "Anonymous"}
+                    </Link>
+                    <span className="font-bold text-accent">{e.totalPoints} pts</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
 
           <Card glass className="p-6">
